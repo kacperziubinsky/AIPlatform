@@ -100,7 +100,6 @@ services:
       POSTGRES_DB: auth_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    # Serwisy robią migracje przy starcie, więc muszą poczekać, aż baza będzie gotowa.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d auth_db"]
       interval: 5s
