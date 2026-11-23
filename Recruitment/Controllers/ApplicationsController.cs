@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruitment.DTOs;
-using Recruitment.Extensions;
 using Recruitment.Services;
+using Recruitment.Extensions;
 
 namespace Recruitment.Controllers;
 
@@ -18,7 +18,6 @@ public class ApplicationsController : ControllerBase
         _applicationService = applicationService;
     }
 
-
     [HttpPost("applications")]
     [Authorize(Roles = "Applicant")]
     public async Task<IActionResult> CreateAsync(CreateApplicationRequest request)
@@ -27,21 +26,10 @@ public class ApplicationsController : ControllerBase
         if (userId is null)
             return Unauthorized();
 
-        try
-        {
-            var application = await _applicationService.CreateAsync(userId.Value, request);
-            return application is null
-                ? Conflict("You have already applied for this offer.")
-                : StatusCode(201, application);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var application = await _applicationService.CreateAsync(userId.Value, request);
+        return application is null
+            ? Problem(detail: "You have already applied for this offer.", statusCode: StatusCodes.Status409Conflict, title: "Conflict")
+            : StatusCode(201, application);
     }
 
     [HttpGet("applications/me")]
@@ -63,17 +51,9 @@ public class ApplicationsController : ControllerBase
         if (userId is null)
             return Unauthorized();
 
-        try
-        {
-            var withdrawn = await _applicationService.WithdrawAsync(userId.Value, id);
-            return withdrawn ? NoContent() : NotFound();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(ex.Message);
-        }
+        var withdrawn = await _applicationService.WithdrawAsync(userId.Value, id);
+        return withdrawn ? NoContent() : NotFound();
     }
-
 
     [HttpGet("offers/{offerId:guid}/applications")]
     [Authorize(Roles = "Recruiter")]
@@ -98,6 +78,30 @@ public class ApplicationsController : ControllerBase
         return application is null ? NotFound() : Ok(application);
     }
 
+    [HttpGet("applications/{id:guid}/candidate")]
+    [Authorize(Roles = "Recruiter")]
+    public async Task<IActionResult> GetCandidateAsync(Guid id, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        var candidate = await _applicationService.GetCandidateAsync(userId.Value, id, ct);
+        return candidate is null ? NotFound() : Ok(candidate);
+    }
+
+    [HttpGet("applications/{id:guid}/cv/file")]
+    [Authorize(Roles = "Recruiter")]
+    public async Task<IActionResult> DownloadCvAsync(Guid id, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        var file = await _applicationService.GetCvFileAsync(userId.Value, id, ct);
+        return file is null ? NotFound() : File(file.Content, file.ContentType, file.FileName);
+    }
+
     [HttpPatch("applications/{id:guid}/status")]
     [Authorize(Roles = "Recruiter")]
     public async Task<IActionResult> ChangeStatusAsync(Guid id, ChangeStatusRequest request)
@@ -106,15 +110,8 @@ public class ApplicationsController : ControllerBase
         if (userId is null)
             return Unauthorized();
 
-        try
-        {
-            var changed = await _applicationService.ChangeStatusAsync(userId.Value, id, request);
-            return changed ? NoContent() : NotFound();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(ex.Message);
-        }
+        var changed = await _applicationService.ChangeStatusAsync(userId.Value, id, request);
+        return changed ? NoContent() : NotFound();
     }
 
     [HttpPost("applications/{id:guid}/ai-evaluation")]

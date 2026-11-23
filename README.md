@@ -26,6 +26,8 @@ Należy otworzyć PowerShell w katalogu repozytorium. Z poziomu klawiatury możn
 - w Eksploratorze plików przejść do katalogu repozytorium, nacisnąć Alt+D (przejście do paska adresu), wpisać `powershell` i nacisnąć Enter,
 - albo nacisnąć Win+R, wpisać `powershell`, nacisnąć Enter, a następnie przejść do katalogu repozytorium poleceniem `cd`, np. `cd "C:\Users\Nazwa\RiderProjects\AI platform"`.
 
+Ustawienia kontenerów (klucz JWT, klucz do komunikacji między serwisami, hasło do bazy, model LLM) znajdują się w pliku `.env` w katalogu repozytorium. Docker Compose wczytuje go automatycznie. Są to wartości wyłącznie do lokalnego uruchomienia; przy wdrożeniu produkcyjnym należy je zmienić i nie trzymać ich w repozytorium.
+
 Przed uruchomieniem platformy należy upewnić się, że Docker Desktop działa. Polecenie `docker info` wypisuje informacje o silniku Dockera; jeżeli zamiast nich pojawia się komunikat o błędzie połączenia, Docker Desktop nie jest uruchomiony.
 
 ```powershell
@@ -227,3 +229,50 @@ Pozostałe endpointy można testować za pomocą PowerShella, Postmana lub plik�
 | PATCH | `/recruitment/api/applications/{id}/status` | Recruiter |
 | POST | `/recruitment/api/applications/{id}/evaluations` | Recruiter |
 | POST | `/recruitment/api/applications/{id}/ai-evaluation` | Recruiter |
+
+## Znane problemy do rozwiązania
+
+Kod został celowo uproszczony. Poniżej opisano, co przestało działać lub jest słabiej zabezpieczone w wyniku tych uproszczeń, oraz w jakim kierunku należałoby to naprawić.
+
+### 1. Zawieszone zadania po restarcie serwisu (workery CV i oceny AI)
+`CvParsingWorker` i `AiEvaluationWorker` przed rozpoczęciem pracy ustawiają rekordowi status `Processing`. Jeśli serwis zostanie zatrzymany w trakcie (restart kontenera, awaria), rekord **na zawsze pozostaje w stanie `Processing`**: worker pobiera wyłącznie rekordy w stanie `Pending`, więc nigdy do niego nie wraca. Dodatkowo `AiEvaluationService` traktuje CV w stanie `Processing` jako „jeszcze nieprzetworzone”, przez co ocena AI dla takiej aplikacji jest odkładana bez końca.
+
+**Rozwiązanie:** przy starcie workera przestawić wszystkie rekordy z `Processing` z powrotem na `Pending` albo zapisywać czas rozpoczęcia przetwarzania i ponawiać rekordy, które przetwarzają się zbyt długo.
+
+### 2. Ten sam rekord może zostać przetworzony dwukrotnie
+Worker najpierw odczytuje rekord, a dopiero potem zapisuje status `Processing`. Przy uruchomieniu więcej niż jednej instancji serwisu `User` lub `Recruitment` dwie instancje mogą pobrać ten sam rekord jednocześnie. CV zostanie wtedy sparsowane dwa razy, a aplikacja może otrzymać dwie oceny AI. Przy jednej instancji (obecny `docker-compose`) problem nie występuje.
+
+**Rozwiązanie:** atomowe „przejęcie” rekordu jednym zapytaniem `UPDATE ... WHERE Status = 'Pending'` (np. `ExecuteUpdateAsync`) i sprawdzenie liczby zmienionych wierszy albo blokada wiersza (`SELECT ... FOR UPDATE SKIP LOCKED`).
+
+### 3. Brak ponowień i circuit breakera przy komunikacji między serwisami
+Klienci HTTP (`Auth → User`, `Recruitment → Offer/User/AI`, `User → AI/Recruitment`) nie mają żadnej polityki odporności na błędy. Pojedynczy błąd sieci lub chwilowa niedostępność serwisu (np. podczas jego startu) od razu kończy się błędem dla użytkownika. Nie ma też circuit breakera, więc niedziałający serwis jest odpytywany przy każdym żądaniu. Wywołania do serwisu AI mają zwykły limit czasu 10 minut (`HttpClient.Timeout`).
+
+**Rozwiązanie:** dodać pakiet `Microsoft.Extensions.Http.Resilience` i `AddStandardResilienceHandler()` (ponowienia, timeouty, circuit breaker), z osobnymi, dłuższymi limitami czasu dla wywołań LLM.
+
+### 4. Stały odstęp między ponowieniami (brak backoffu)
+Nieudane parsowanie CV i nieudana ocena AI są ponawiane co stałe 30 sekund (`RetryDelay`), maksymalnie 5 razy. Gdy LM Studio jest wyłączone dłużej niż ok. 2–3 minuty, wszystkie próby zostaną wyczerpane, a CV lub aplikacja trafią do stanu `Failed`, choć po uruchomieniu LM Studio dałoby się je przetworzyć.
+
+**Rozwiązanie:** wydłużać odstęp z każdą próbą (backoff wykładniczy, np. 30 s, 1 min, 2 min, 4 min…).
+
+### 5. Model LLM bez obsługi parametru `reasoning`
+`LlmClient` zawsze wysyła parametr `reasoning` / `reasoning_effort`, gdy `Llm:Reasoning` jest ustawione (domyślnie `off`). Jeśli wybrany model go nie obsługuje, LM Studio zwraca `400 Bad Request` i **każde** parsowanie CV i każda ocena kończą się błędem.
+
+**Obejście:** dla takiego modelu ustawić pustą wartość `Llm:Reasoning` (`"Reasoning": ""` w `AI/appsettings.json` lub zmienna `Llm__Reasoning=` w `docker-compose.yaml`).
+**Rozwiązanie:** po odpowiedzi 400 dotyczącej `reasoning` ponowić żądanie bez tego parametru i zapamiętać, że model go nie obsługuje.
+
+### 6. Zatrzymanie serwisu liczy się jako nieudana próba
+Bloki `catch (Exception)` w workerach i w `AiEvaluationService` łapią również anulowanie operacji podczas zamykania serwisu. W efekcie:
+- przerwane zadanie zwiększa licznik prób (`ParseAttempts` / `AiAttempts`) i otrzymuje komunikat błędu, mimo że nic nie zawiodło,
+- przy każdym zatrzymaniu w logach może pojawić się błąd „CV parsing loop failed” / „AI evaluation loop failed”.
+
+**Rozwiązanie:** nie traktować anulowania jako błędu, np. `catch (Exception ex) when (!ct.IsCancellationRequested)` albo osobny `catch (OperationCanceledException)`.
+
+### 7. Usunięcie konta nie usuwa danych w pozostałych serwisach (RODO)
+`DELETE /auth/auth/me` usuwa wyłącznie konto w serwisie Auth. W pozostałych serwisach zostają:
+- profil użytkownika i przesłane pliki CV (serwis User),
+- aplikacje kandydata i oceny wystawione przez rekrutera (serwis Recruitment),
+- oferty rekrutera (serwis Offer).
+
+Dane te są osierocone: nikt nie może się już na nie zalogować, ale nadal są przechowywane, co jest niezgodne z prawem do usunięcia danych (RODO, art. 17). Endpointy wewnętrzne do usuwania tych danych nadal istnieją (`DELETE internal/users/{id}` w serwisach User i Recruitment, `DELETE internal/authors/{id}/offers` w serwisie Offer), ale nic ich nie wywołuje.
+
+**Rozwiązanie:** przy usuwaniu konta wywołać te endpointy przed usunięciem użytkownika w Auth (a jeśli któryś zawiedzie, nie usuwać konta, żeby można było ponowić operację) albo publikować zdarzenie „użytkownik usunięty”, na które reagują pozostałe serwisy.

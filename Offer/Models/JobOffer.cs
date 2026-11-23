@@ -1,4 +1,4 @@
-﻿using Offer.Models;
+using Offer.Models;
 using Offer.Models.Enums;
 
 public class JobOffer
@@ -18,4 +18,6 @@ public class JobOffer
     public DateTime CreatedOn { get; set; }
     public Guid AuthorId { get; set; }
     public string? Company { get; set; }
+
+    public DateTime? DeletedAt { get; set; }
 }

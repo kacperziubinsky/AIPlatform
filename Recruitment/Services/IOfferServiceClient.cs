@@ -4,5 +4,5 @@ namespace Recruitment.Services;
 
 public interface IOfferServiceClient
 {
-    Task<OfferDto?> GetOfferAsync(Guid offerId, CancellationToken ct = default);
+    Task<OfferDto?> GetOfferAsync(Guid offerId, bool includeDeleted = false, CancellationToken ct = default);
 }

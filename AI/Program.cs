@@ -6,9 +6,16 @@ builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks();
+
 builder.Services.AddHttpClient<LlmClient>(c => c.Timeout = TimeSpan.FromMinutes(15));
+builder.Services.AddScoped<CvParser>();
+builder.Services.AddScoped<CandidateEvaluator>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -16,8 +23,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseAuthorization();
-
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

@@ -1,4 +1,5 @@
-﻿using Auth.Data;
+using Auth.Models;
+using Auth.Data;
 using Auth.DTOs;
 using Auth.Models.Enums;
 

@@ -39,15 +39,25 @@ public class UserServiceTests
 
 
     [Fact]
-    public async Task GetAllUsers_ReturnsEveryProfile()
+    public async Task GetUsers_ReturnsOnlyRequestedProfiles()
     {
         await using var db = CreateDb();
-        await TestData.SeedUserAsync(db, firstname: "Anna");
-        await TestData.SeedUserAsync(db, firstname: "Jan");
+        var anna = await TestData.SeedUserAsync(db, firstname: "Anna");
+        var jan = await TestData.SeedUserAsync(db, firstname: "Jan");
+        await TestData.SeedUserAsync(db, firstname: "Obcy");
 
-        var result = await new UserService(db).GetAllUsersAsync();
+        var result = await new UserService(db).GetUsersAsync([anna.Id, jan.Id]);
 
         Assert.Equal(["Anna", "Jan"], result.Select(u => u.Firstname).Order());
+    }
+
+    [Fact]
+    public async Task GetUsers_NoIds_ReturnsEmpty()
+    {
+        await using var db = CreateDb();
+        await TestData.SeedUserAsync(db);
+
+        Assert.Empty(await new UserService(db).GetUsersAsync([]));
     }
 
     [Fact]

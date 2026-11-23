@@ -3,19 +3,22 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using User.Data;
+using User.Infrastructure;
 using User.Services;
 using User.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-builder.Services.AddDbContext<UserDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<UserDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddHealthChecks().AddDbContextCheck<UserDbContext>();
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("JWT Key missing"));
@@ -35,21 +38,36 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero
         };
     });
+builder.Services.AddAuthorization();
+
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ICvService, CvService>();
 builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
 
 var aiServiceUrl = builder.Configuration["Services:AiUrl"]
                    ?? throw new InvalidOperationException("Missing config: Services:AiUrl");
+var recruitmentServiceUrl = builder.Configuration["Services:RecruitmentUrl"]
+                            ?? throw new InvalidOperationException("Missing config: Services:RecruitmentUrl");
+var internalApiKey = builder.Configuration["InternalApiKey"]
+                     ?? throw new InvalidOperationException("Missing config: InternalApiKey");
 
 builder.Services.AddHttpClient<ICvParserClient, CvParserClient>(c =>
-{
-    c.BaseAddress = new Uri(aiServiceUrl);
-    c.Timeout = TimeSpan.FromMinutes(15);
-});
+    {
+        c.BaseAddress = new Uri(aiServiceUrl);
+        c.Timeout = TimeSpan.FromMinutes(10);
+    });
+
+builder.Services.AddHttpClient<IRecruitmentServiceClient, RecruitmentServiceClient>(c =>
+    {
+        c.BaseAddress = new Uri(recruitmentServiceUrl);
+        c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
+    });
+
 builder.Services.AddHostedService<CvParsingWorker>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -59,16 +77,14 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-
-
+app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

@@ -1,3 +1,4 @@
+using Auth.Models;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Auth.Models.Enums;

@@ -1,4 +1,4 @@
-﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
@@ -19,5 +19,9 @@ RUN dotnet publish "User.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseA
 
 FROM base AS final
 WORKDIR /app
+# CV files live in a volume mounted here; create it owned by the app user so the volume is writable.
+USER root
+RUN mkdir -p /app/cv-files && chown $APP_UID /app/cv-files
+USER $APP_UID
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "User.dll"]

@@ -1,4 +1,4 @@
-﻿using Offer.Models;
+using Offer.Models;
 using Offer.Models.Enums;
 
 namespace Offer.DTOs;
@@ -18,4 +18,5 @@ public record OfferResponse
     public DateTime EndDate { get; init; }
     public DateTime CreatedOn { get; init; }
     public string? Company { get; init; }
+    public DateTime? DeletedAt { get; init; }
 }

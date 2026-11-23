@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Offer.Data;
 using Offer.DTOs;
 using Offer.Models;
@@ -41,51 +41,47 @@ public class OfferService : IOfferService
         return MapToOfferResponse(offer);
     }
 
-    public async Task<List<OfferResponse>> GetOffersAsync(OfferFilterRequest? filter)
+    public async Task<PagedResponse<OfferResponse>> GetOffersAsync(OfferFilterRequest? filter)
     {
+        filter ??= new OfferFilterRequest();
+
+        var page = Math.Max(filter.Page, 1);
+        var pageSize = filter.PageSize is > 0 and <= OfferFilterRequest.MaxPageSize
+            ? filter.PageSize
+            : Math.Clamp(filter.PageSize, 1, OfferFilterRequest.MaxPageSize);
+
         var query = _dbContext.Offers
             .AsNoTracking()
             .Where(o => o.EndDate > DateTime.UtcNow);
 
-        int limit = 50;
-
-        if (filter != null)
+        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
-            limit = filter.Limit > 0 ? filter.Limit : 50;
-
-            if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
-            {
-                var pattern = $"%{EscapeLikePattern(filter.SearchTerm.Trim())}%";
-                query = query.Where(o =>
-                    EF.Functions.ILike(o.Title, pattern, "\\") ||
-                    EF.Functions.ILike(o.Description, pattern, "\\") ||
-                    (o.Company != null && EF.Functions.ILike(o.Company, pattern, "\\")));
-            }
-
-            if (filter.Category.HasValue)
-            {
-                query = query.Where(o => o.Category == filter.Category.Value);
-            }
-
-            if (filter.Experience.HasValue)
-            {
-                query = query.Where(o => o.Experience == filter.Experience.Value);
-            }
-
-            if (filter.MinSalary.HasValue)
-            {
-                query = query.Where(o => o.Salary >= filter.MinSalary.Value);
-            }
-
-            if (filter.MaxSalary.HasValue)
-            {
-                query = query.Where(o => o.Salary <= filter.MaxSalary.Value);
-            }
+            var pattern = $"%{EscapeLikePattern(filter.SearchTerm.Trim())}%";
+            query = query.Where(o =>
+                EF.Functions.ILike(o.Title, pattern, "\\") ||
+                EF.Functions.ILike(o.Description, pattern, "\\") ||
+                (o.Company != null && EF.Functions.ILike(o.Company, pattern, "\\")));
         }
 
-        return await query
+        if (filter.Category.HasValue)
+            query = query.Where(o => o.Category == filter.Category.Value);
+
+        if (filter.Experience.HasValue)
+            query = query.Where(o => o.Experience == filter.Experience.Value);
+
+        if (filter.MinSalary.HasValue)
+            query = query.Where(o => o.Salary >= filter.MinSalary.Value);
+
+        if (filter.MaxSalary.HasValue)
+            query = query.Where(o => o.Salary <= filter.MaxSalary.Value);
+
+        var total = await query.CountAsync();
+
+        var items = await query
             .OrderByDescending(o => o.CreatedOn)
-            .Take(limit)
+            .ThenBy(o => o.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(o => new OfferResponse
             {
                 Id = o.Id,
@@ -103,6 +99,8 @@ public class OfferService : IOfferService
                 Company = o.Company
             })
             .ToListAsync();
+
+        return new PagedResponse<OfferResponse>(items, page, pageSize, total);
     }
 
     public async Task<List<OfferResponse>> GetOffersByAuthorAsync(Guid authorId)
@@ -116,16 +114,13 @@ public class OfferService : IOfferService
         return offers.Select(MapToOfferResponse).ToList();
     }
 
-    public async Task<List<OfferResponse>> GetAllOffersAsync(int limit = 50)
+    public async Task<OfferResponse?> GetOfferByIdAsync(Guid id, bool includeDeleted = false)
     {
-        return await GetOffersAsync(new OfferFilterRequest { Limit = limit });
-    }
+        var query = _dbContext.Offers.AsNoTracking();
+        if (includeDeleted)
+            query = query.IgnoreQueryFilters();
 
-    public async Task<OfferResponse?> GetOfferByIdAsync(Guid id)
-    {
-        var offer = await _dbContext.Offers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(o => o.Id == id);
+        var offer = await query.FirstOrDefaultAsync(o => o.Id == id);
 
         if (offer == null)
         {
@@ -182,10 +177,22 @@ public class OfferService : IOfferService
             throw new UnauthorizedAccessException("You don't have permission to delete this offer.");
         }
 
-        _dbContext.Offers.Remove(offer);
+        offer.DeletedAt = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync();
 
         return true;
+    }
+
+    public async Task<int> DeleteAuthorOffersAsync(Guid authorId)
+    {
+        var offers = await _dbContext.Offers.Where(o => o.AuthorId == authorId).ToListAsync();
+        var now = DateTime.UtcNow;
+
+        foreach (var offer in offers)
+            offer.DeletedAt = now;
+
+        await _dbContext.SaveChangesAsync();
+        return offers.Count;
     }
 
     private static void ValidateOfferData(string title, string description, string? company, object category, object experience, DateTime startDate, DateTime endDate, bool validateStartDate)
@@ -258,7 +265,8 @@ public class OfferService : IOfferService
             Company = offer.Company,
             CreatedOn = offer.CreatedOn,
             Stack = offer.Stack,
-            Requirements = offer.Requirements
+            Requirements = offer.Requirements,
+            DeletedAt = offer.DeletedAt
         };
     }
 }

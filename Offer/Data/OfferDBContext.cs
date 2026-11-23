@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Offer.Data;
 
@@ -9,14 +9,17 @@ public class OfferDbContext : DbContext
     {
     }
 
-    public DbSet<JobOffer> Offers { get; set; }
-    
+    public DbSet<JobOffer> Offers => Set<JobOffer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
- 
+
         modelBuilder.Entity<JobOffer>(offer =>
         {
+            offer.HasQueryFilter(o => o.DeletedAt == null);
+            offer.HasIndex(o => o.AuthorId);
+
             offer.OwnsMany(o => o.Requirements, r =>
             {
                 r.ToTable("Requirements");

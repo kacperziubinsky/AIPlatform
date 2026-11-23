@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Recruitment.Data;
+using Recruitment.Infrastructure;
 using Recruitment.Services;
 using Recruitment.Workers;
 
@@ -16,8 +17,12 @@ builder.Services.AddControllers()
     });
 builder.Services.AddOpenApi();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddDbContext<RecruitmentDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddHealthChecks().AddDbContextCheck<RecruitmentDbContext>();
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("JWT Key missing"));
@@ -49,25 +54,27 @@ var internalApiKey = builder.Configuration["InternalApiKey"]
                      ?? throw new InvalidOperationException("Missing config: InternalApiKey");
 
 builder.Services.AddHttpClient<IOfferServiceClient, OfferServiceClient>(c =>
-    c.BaseAddress = new Uri(offerServiceUrl));
+        c.BaseAddress = new Uri(offerServiceUrl));
 
 builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(c =>
-{
-    c.BaseAddress = new Uri(userServiceUrl);
-    c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
-});
+    {
+        c.BaseAddress = new Uri(userServiceUrl);
+        c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
+    });
 
 builder.Services.AddHttpClient<IAiServiceClient, AiServiceClient>(c =>
-{
-    c.BaseAddress = new Uri(aiServiceUrl);
-    c.Timeout = TimeSpan.FromMinutes(15);
-});
+    {
+        c.BaseAddress = new Uri(aiServiceUrl);
+        c.Timeout = TimeSpan.FromMinutes(10);
+    });
 
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IAiEvaluationService, AiEvaluationService>();
 builder.Services.AddHostedService<AiEvaluationWorker>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -83,6 +90,7 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

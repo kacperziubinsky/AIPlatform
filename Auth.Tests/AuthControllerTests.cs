@@ -1,3 +1,4 @@
+using Auth.Models;
 using System.Security.Authentication;
 using Auth.DTOs;
 using Auth.Services;
@@ -32,10 +33,7 @@ public class AuthControllerTests
         _service.Setup(s => s.LoginAsync(It.IsAny<LoginRequest>()))
                 .ThrowsAsync(new InvalidCredentialException());
 
-        var result = await CreateAuthController().Login(TestData.LoginRequest(password: "wrong"));
-
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(result.Result);
-        Assert.Equal("Invalid email or password.", unauthorized.Value);
+        await Assert.ThrowsAsync<InvalidCredentialException>(() => CreateAuthController().Login(TestData.LoginRequest(password: "wrong")));
     }
 
 
@@ -57,10 +55,7 @@ public class AuthControllerTests
         _service.Setup(s => s.RegisterAsync(It.IsAny<RegisterRequest>()))
                 .ThrowsAsync(new InvalidOperationException("Email already exists."));
 
-        var result = await CreateAuthController().Register(TestData.RegisterRequest());
-
-        var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
-        Assert.Equal("Email already exists.", conflict.Value);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateAuthController().Register(TestData.RegisterRequest()));
     }
 
     [Fact]
@@ -69,9 +64,35 @@ public class AuthControllerTests
         _service.Setup(s => s.RegisterAsync(It.IsAny<RegisterRequest>()))
                 .ThrowsAsync(new HttpRequestException());
 
-        var result = await CreateAuthController().Register(TestData.RegisterRequest());
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateAuthController().Register(TestData.RegisterRequest()));
+    }
 
-        var obj = Assert.IsType<ObjectResult>(result.Result);
-        Assert.Equal(StatusCodes.Status502BadGateway, obj.StatusCode);
+    [Fact]
+    public async Task DeleteMe_Valid_Returns204()
+    {
+        var userId = Guid.NewGuid();
+        var controller = CreateAuthController();
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                    [new System.Security.Claims.Claim("sub", userId.ToString())], "test"))
+            }
+        };
+
+        var result = await controller.DeleteMe(CancellationToken.None);
+
+        Assert.IsType<NoContentResult>(result);
+        _service.Verify(s => s.DeleteAccountAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteMe_NoUserClaim_ReturnsUnauthorized()
+    {
+        var controller = CreateAuthController();
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        Assert.IsType<UnauthorizedResult>(await controller.DeleteMe(CancellationToken.None));
     }
 }

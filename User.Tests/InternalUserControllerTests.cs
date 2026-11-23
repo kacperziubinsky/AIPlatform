@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Moq;
+using User.DTOs;
 using User.Services;
 
 namespace User.Tests;
@@ -13,17 +14,13 @@ public class InternalUserControllerTests
     private readonly Mock<IUserService> _users = new();
     private readonly Mock<ICvService> _cvs = new();
 
-    private Controllers.InternalUserController CreateInternalController(string? apiKey = ApiKey)
-    {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["InternalApiKey"] = ApiKey })
-            .Build();
+    private Controllers.InternalUserController CreateInternalController() =>
+        new(_users.Object, _cvs.Object) { ControllerContext = TestData.ControllerContext(apiKey: ApiKey) };
 
-        return new(_users.Object, _cvs.Object, config)
-        {
-            ControllerContext = TestData.ControllerContext(apiKey: apiKey)
-        };
-    }
+    [Fact]
+    public void Controller_RequiresInternalApiKey() =>
+        Assert.NotNull(typeof(Controllers.InternalUserController)
+            .GetCustomAttributes(typeof(User.Infrastructure.RequireInternalApiKeyAttribute), inherit: true).SingleOrDefault());
 
 
     [Fact]
@@ -53,24 +50,7 @@ public class InternalUserControllerTests
     {
         var result = await CreateInternalController().CreateUserAsync(Guid.Empty);
 
-        Assert.IsType<BadRequestObjectResult>(result);
-    }
-
-    [Fact]
-    public async Task CreateUser_MissingApiKey_ReturnsUnauthorized()
-    {
-        var result = await CreateInternalController(apiKey: null).CreateUserAsync(Guid.NewGuid());
-
-        Assert.IsType<UnauthorizedResult>(result);
-        _users.Verify(s => s.CreateUserAsync(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task CreateUser_WrongApiKey_ReturnsUnauthorized()
-    {
-        var result = await CreateInternalController(apiKey: "wrong").CreateUserAsync(Guid.NewGuid());
-
-        Assert.IsType<UnauthorizedResult>(result);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
 
@@ -96,11 +76,44 @@ public class InternalUserControllerTests
         Assert.IsType<NotFoundResult>(result.Result);
     }
 
-    [Fact]
-    public async Task GetCv_WrongApiKey_ReturnsUnauthorized()
-    {
-        var result = await CreateInternalController(apiKey: "wrong").GetCvAsync(Guid.NewGuid(), Guid.NewGuid());
 
-        Assert.IsType<UnauthorizedResult>(result.Result);
+    [Fact]
+    public async Task GetUser_Existing_Returns200()
+    {
+        var id = Guid.NewGuid();
+        var user = TestData.UserResponse(id);
+        _users.Setup(s => s.GetUserAsync(id)).ReturnsAsync(user);
+
+        var result = await CreateInternalController().GetUserAsync(id);
+
+        Assert.Same(user, Assert.IsType<OkObjectResult>(result.Result).Value);
+    }
+
+    [Fact]
+    public async Task DeleteUser_Existing_Returns204()
+    {
+        var id = Guid.NewGuid();
+        _cvs.Setup(s => s.DeleteUserDataAsync(id)).ReturnsAsync(true);
+
+        Assert.IsType<NoContentResult>(await CreateInternalController().DeleteUserAsync(id));
+    }
+
+    [Fact]
+    public async Task DeleteUser_Unknown_Returns404() =>
+        Assert.IsType<NotFoundResult>(await CreateInternalController().DeleteUserAsync(Guid.NewGuid()));
+
+    [Fact]
+    public async Task GetCvFile_Existing_ReturnsFile()
+    {
+        var userId = Guid.NewGuid();
+        var cvId = Guid.NewGuid();
+        _cvs.Setup(s => s.OpenCvFileAsync(userId, cvId))
+            .ReturnsAsync(new CvFile(new MemoryStream(TestData.PdfBytes), "cv.pdf", "application/pdf"));
+
+        var result = await CreateInternalController().GetCvFileAsync(userId, cvId);
+
+        var file = Assert.IsType<FileStreamResult>(result);
+        Assert.Equal("cv.pdf", file.FileDownloadName);
+        Assert.Equal("application/pdf", file.ContentType);
     }
 }

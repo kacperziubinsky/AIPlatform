@@ -51,7 +51,7 @@ public class OfferControllerTests
     {
         var result = await CreateOfferController(userId: null).CreateOffer(TestData.CreateRequest());
 
-        Assert.IsType<UnauthorizedObjectResult>(result.Result);
+        Assert.IsType<UnauthorizedResult>(result.Result);
     }
 
     [Fact]
@@ -60,10 +60,7 @@ public class OfferControllerTests
         _service.Setup(s => s.CreateOfferAsync(It.IsAny<CreateOfferRequest>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new ArgumentException("Title cannot be empty."));
 
-        var result = await CreateOfferController(Guid.NewGuid()).CreateOffer(TestData.CreateRequest());
-
-        var bad = Assert.IsType<BadRequestObjectResult>(result.Result);
-        Assert.Equal("Title cannot be empty.", bad.Value);
+        await Assert.ThrowsAsync<ArgumentException>(() => CreateOfferController(Guid.NewGuid()).CreateOffer(TestData.CreateRequest()));
     }
     
     [Fact]
@@ -84,13 +81,13 @@ public class OfferControllerTests
     {
         var result = await CreateOfferController(userId: null).GetMyOffers();
 
-        Assert.IsType<UnauthorizedObjectResult>(result.Result);
+        Assert.IsType<UnauthorizedResult>(result.Result);
     }
     
     [Fact]
     public async Task GetOffers_ReturnsOk()
     {
-        var offers = new List<OfferResponse> { TestData.Response() };
+        var offers = new PagedResponse<OfferResponse>([TestData.Response()], 1, 20, 1);
         _service.Setup(s => s.GetOffersAsync(null)).ReturnsAsync(offers);
 
         var result = await CreateOfferController().GetOffers(null);
@@ -104,7 +101,7 @@ public class OfferControllerTests
     {
         var id = Guid.NewGuid();
         var response = TestData.Response(id);
-        _service.Setup(s => s.GetOfferByIdAsync(id)).ReturnsAsync(response);
+        _service.Setup(s => s.GetOfferByIdAsync(id, false)).ReturnsAsync(response);
 
         var result = await CreateOfferController().GetOfferById(id);
 
@@ -115,12 +112,12 @@ public class OfferControllerTests
     [Fact]
     public async Task GetOfferById_Missing_Returns404()
     {
-        _service.Setup(s => s.GetOfferByIdAsync(It.IsAny<Guid>()))
+        _service.Setup(s => s.GetOfferByIdAsync(It.IsAny<Guid>(), It.IsAny<bool>()))
                 .ReturnsAsync((OfferResponse?)null);
 
         var result = await CreateOfferController().GetOfferById(Guid.NewGuid());
 
-        Assert.IsType<NotFoundObjectResult>(result.Result);
+        Assert.IsType<NotFoundResult>(result.Result);
     }
     
     [Fact]
@@ -144,7 +141,7 @@ public class OfferControllerTests
         var result = await CreateOfferController(userId: null)
             .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest());
 
-        Assert.IsType<UnauthorizedObjectResult>(result.Result);
+        Assert.IsType<UnauthorizedResult>(result.Result);
     }
 
     [Fact]
@@ -153,10 +150,8 @@ public class OfferControllerTests
         _service.Setup(s => s.UpdateOfferAsync(It.IsAny<Guid>(), It.IsAny<UpdateOfferRequest>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new KeyNotFoundException("Offer not found."));
 
-        var result = await CreateOfferController(Guid.NewGuid())
-            .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest());
-
-        Assert.IsType<NotFoundObjectResult>(result.Result);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => CreateOfferController(Guid.NewGuid())
+            .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest()));
     }
 
     [Fact]
@@ -165,11 +160,8 @@ public class OfferControllerTests
         _service.Setup(s => s.UpdateOfferAsync(It.IsAny<Guid>(), It.IsAny<UpdateOfferRequest>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new UnauthorizedAccessException("no"));
 
-        var result = await CreateOfferController(Guid.NewGuid())
-            .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest());
-
-        var obj = Assert.IsType<ObjectResult>(result.Result);
-        Assert.Equal(StatusCodes.Status403Forbidden, obj.StatusCode);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => CreateOfferController(Guid.NewGuid())
+            .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest()));
     }
 
     [Fact]
@@ -178,10 +170,8 @@ public class OfferControllerTests
         _service.Setup(s => s.UpdateOfferAsync(It.IsAny<Guid>(), It.IsAny<UpdateOfferRequest>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new ArgumentException("bad"));
 
-        var result = await CreateOfferController(Guid.NewGuid())
-            .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest());
-
-        Assert.IsType<BadRequestObjectResult>(result.Result);
+        await Assert.ThrowsAsync<ArgumentException>(() => CreateOfferController(Guid.NewGuid())
+            .UpdateOffer(Guid.NewGuid(), TestData.UpdateRequest()));
     }
     
     [Fact]
@@ -201,7 +191,7 @@ public class OfferControllerTests
     {
         var result = await CreateOfferController(userId: null).DeleteOffer(Guid.NewGuid());
 
-        Assert.IsType<UnauthorizedObjectResult>(result);
+        Assert.IsType<UnauthorizedResult>(result);
     }
 
     [Fact]
@@ -210,9 +200,7 @@ public class OfferControllerTests
         _service.Setup(s => s.DeleteOfferAsync(It.IsAny<Guid>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new KeyNotFoundException("Offer not found."));
 
-        var result = await CreateOfferController(Guid.NewGuid()).DeleteOffer(Guid.NewGuid());
-
-        Assert.IsType<NotFoundObjectResult>(result);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => CreateOfferController(Guid.NewGuid()).DeleteOffer(Guid.NewGuid()));
     }
 
     [Fact]
@@ -221,9 +209,6 @@ public class OfferControllerTests
         _service.Setup(s => s.DeleteOfferAsync(It.IsAny<Guid>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new UnauthorizedAccessException("no"));
 
-        var result = await CreateOfferController(Guid.NewGuid()).DeleteOffer(Guid.NewGuid());
-
-        var obj = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(StatusCodes.Status403Forbidden, obj.StatusCode);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => CreateOfferController(Guid.NewGuid()).DeleteOffer(Guid.NewGuid()));
     }
 }

@@ -13,7 +13,6 @@ public class Evaluation
     public EvaluationSource Source { get; set; }
     public Guid? EvaluatedBy { get; set; }
 
-    // Per-requirement result; filled for AI evaluations only.
     public List<RequirementAssessment> Breakdown { get; set; } = new();
 
     public DateTime CreatedAt { get; set; }

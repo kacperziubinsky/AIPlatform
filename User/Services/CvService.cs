@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using User.Data;
 using User.DTOs;
 using User.Models;
@@ -42,8 +42,11 @@ public class CvService : ICvService
             UserId = userId,
             FileName = Path.GetFileName(file.FileName),
             StorageKey = storageKey,
-            ContentType = file.ContentType,
+            ContentType = extension == ".pdf"
+                ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             UploadedAt = DateTime.UtcNow,
+            AiConsentAt = DateTime.UtcNow,
             ParseStatus = CvParseStatus.Pending
         };
         
@@ -70,7 +73,8 @@ public class CvService : ICvService
                 Id = c.Id,
                 FileName = c.FileName,
                 UploadedAt = c.UploadedAt,
-                ParseStatus = c.ParseStatus.ToString()
+                ParseStatus = c.ParseStatus.ToString(),
+                ParseError = c.ParseError
             })
             .ToListAsync();
 
@@ -94,6 +98,9 @@ public class CvService : ICvService
 
         return new CvDetailsResponse
         {
+            Id = cv.Id,
+            FileName = cv.FileName,
+            UploadedAt = cv.UploadedAt,
             ParseStatus = cv.ParseStatus.ToString(),
             ParseError = cv.ParseError,
             Data = cv.ParseStatus == CvParseStatus.Completed && cv.ParsedData is not null
@@ -147,6 +154,61 @@ public class CvService : ICvService
         await _context.SaveChangesAsync();
 
         await _storage.DeleteAsync(cv.StorageKey);
+
+        return true;
+    }
+
+    public async Task<CvFile?> OpenCvFileAsync(Guid userId, Guid cvId)
+    {
+        var cv = await _context.CVs.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == cvId && c.UserId == userId && c.DeletedAt == null);
+
+        if (cv is null)
+            return null;
+
+        var stream = await _storage.OpenReadAsync(cv.StorageKey);
+        if (stream is null)
+            return null;
+
+        var contentType = string.IsNullOrEmpty(cv.ContentType) ? "application/octet-stream" : cv.ContentType;
+        return new CvFile(stream, cv.FileName, contentType);
+    }
+
+    public async Task<bool> RetryParsingAsync(Guid userId, Guid cvId)
+    {
+        var cv = await _context.CVs.FirstOrDefaultAsync(c => c.Id == cvId && c.UserId == userId && c.DeletedAt == null);
+
+        if (cv is null)
+            return false;
+
+        if (cv.ParseStatus != CvParseStatus.Failed)
+            throw new InvalidOperationException($"CV is {cv.ParseStatus}; only failed CVs can be parsed again.");
+
+        cv.ParseStatus = CvParseStatus.Pending;
+        cv.ParseAttempts = 0;
+        cv.NextParseAttemptAt = null;
+        cv.ParseError = null;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteUserDataAsync(Guid userId)
+    {
+        var profile = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        var cvs = await _context.CVs.Where(c => c.UserId == userId).ToListAsync();
+
+        if (profile is null && cvs.Count == 0)
+            return false;
+
+        _context.CVs.RemoveRange(cvs);
+        if (profile is not null)
+            _context.Users.Remove(profile);
+
+        await _context.SaveChangesAsync();
+
+        foreach (var cv in cvs)
+            await _storage.DeleteAsync(cv.StorageKey);
 
         return true;
     }

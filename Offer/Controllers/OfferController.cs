@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Offer.DTOs;
 using Offer.Services;
@@ -23,19 +23,10 @@ public class OfferController : ControllerBase
     {
         var userId = User.GetUserId();
         if (userId == null)
-        {
-            return Unauthorized("Invalid user token claim.");
-        }
+            return Unauthorized();
 
-        try
-        {
-            var offer = await _offerService.CreateOfferAsync(request, userId.Value);
-            return CreatedAtAction(nameof(GetOfferById), new { id = offer.Id }, offer);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var offer = await _offerService.CreateOfferAsync(request, userId.Value);
+        return CreatedAtAction(nameof(GetOfferById), new { id = offer.Id }, offer);
     }
 
     [HttpGet("mine")]
@@ -44,30 +35,22 @@ public class OfferController : ControllerBase
     {
         var userId = User.GetUserId();
         if (userId == null)
-        {
-            return Unauthorized("Invalid user token claim.");
-        }
+            return Unauthorized();
 
         return Ok(await _offerService.GetOffersByAuthorAsync(userId.Value));
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<OfferResponse>>> GetOffers([FromQuery] OfferFilterRequest? filter)
+    public async Task<ActionResult<PagedResponse<OfferResponse>>> GetOffers([FromQuery] OfferFilterRequest? filter)
     {
-        var offers = await _offerService.GetOffersAsync(filter);
-        return Ok(offers);
+        return Ok(await _offerService.GetOffersAsync(filter));
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<OfferResponse>> GetOfferById(Guid id)
+    public async Task<ActionResult<OfferResponse>> GetOfferById(Guid id, [FromQuery] bool includeDeleted = false)
     {
-        var offer = await _offerService.GetOfferByIdAsync(id);
-        if (offer == null)
-        {
-            return NotFound("Offer not found.");
-        }
-
-        return Ok(offer);
+        var offer = await _offerService.GetOfferByIdAsync(id, includeDeleted);
+        return offer is null ? NotFound() : Ok(offer);
     }
 
     [HttpPut("{id:guid}")]
@@ -76,27 +59,9 @@ public class OfferController : ControllerBase
     {
         var userId = User.GetUserId();
         if (userId == null)
-        {
-            return Unauthorized("Invalid user token claim.");
-        }
+            return Unauthorized();
 
-        try
-        {
-            var updatedOffer = await _offerService.UpdateOfferAsync(id, request, userId.Value);
-            return Ok(updatedOffer);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(await _offerService.UpdateOfferAsync(id, request, userId.Value));
     }
 
     [HttpDelete("{id:guid}")]
@@ -105,23 +70,9 @@ public class OfferController : ControllerBase
     {
         var userId = User.GetUserId();
         if (userId == null)
-        {
-            return Unauthorized("Invalid user token claim.");
-        }
+            return Unauthorized();
 
-        try
-        {
-            await _offerService.DeleteOfferAsync(id, userId.Value);
-            return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
-        }
+        await _offerService.DeleteOfferAsync(id, userId.Value);
+        return NoContent();
     }
-
 }

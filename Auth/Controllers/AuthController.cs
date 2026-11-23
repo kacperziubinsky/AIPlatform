@@ -1,7 +1,8 @@
-﻿using System.Security.Authentication;
 using Auth.DTOs;
 using Auth.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Auth.Extensions;
 
 namespace Auth.Controllers;
 
@@ -17,34 +18,22 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResponse>> Login(
-        [FromBody] LoginRequest request)
-    {
-        try
-        {
-            return Ok(await _authService.LoginAsync(request));
-        }
-        catch (InvalidCredentialException)
-        {
-            return Unauthorized("Invalid email or password.");
-        }
-    }
+    public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request) =>
+        Ok(await _authService.LoginAsync(request));
 
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponse>> Register(
-        [FromBody] RegisterRequest request)
+    public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterRequest request) =>
+        Ok(await _authService.RegisterAsync(request));
+
+    [HttpDelete("me")]
+    [Authorize]
+    public async Task<IActionResult> DeleteMe(CancellationToken ct)
     {
-        try
-        {
-            return Ok(await _authService.RegisterAsync(request));
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(ex.Message);
-        }
-        catch (HttpRequestException)
-        {
-            return StatusCode(StatusCodes.Status502BadGateway, "Failed to create user profile. Try again later.");
-        }
+        var userId = User.GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        await _authService.DeleteAccountAsync(userId.Value, ct);
+        return NoContent();
     }
 }

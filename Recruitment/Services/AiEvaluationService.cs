@@ -12,7 +12,7 @@ public class AiEvaluationService : IAiEvaluationService
     private const int MaxErrorLength = 1000;
 
     private static readonly TimeSpan CvNotReadyDelay = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan RetryBaseDelay = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
 
     private readonly RecruitmentDbContext _context;
     private readonly IOfferServiceClient _offers;
@@ -40,9 +40,8 @@ public class AiEvaluationService : IAiEvaluationService
         {
             await RunAsync(application, ct);
         }
-        catch (Exception ex) when (!ct.IsCancellationRequested)
+        catch (Exception ex)
         {
-            // Services down, LLM timeout or malformed LLM output: all worth retrying with backoff.
             application.AiAttempts++;
             _logger.LogWarning(ex, "AI evaluation of application {ApplicationId} failed (attempt {Attempt}/{MaxAttempts})",
                 application.Id, application.AiAttempts, MaxAttempts);
@@ -50,7 +49,7 @@ public class AiEvaluationService : IAiEvaluationService
             if (application.AiAttempts >= MaxAttempts)
                 Fail(application, $"Evaluation failed after {MaxAttempts} attempts: {ex.Message}");
             else
-                Postpone(application, RetryBaseDelay * Math.Pow(2, application.AiAttempts - 1));
+                Postpone(application, RetryDelay);
         }
 
         application.UpdatedAt = DateTime.UtcNow;
@@ -58,7 +57,7 @@ public class AiEvaluationService : IAiEvaluationService
 
     private async Task RunAsync(JobApplication application, CancellationToken ct)
     {
-        var offer = await _offers.GetOfferAsync(application.OfferId, ct);
+        var offer = await _offers.GetOfferAsync(application.OfferId, includeDeleted: true, ct);
         if (offer is null)
         {
             Fail(application, "Offer no longer exists.");
@@ -100,7 +99,7 @@ public class AiEvaluationService : IAiEvaluationService
                 offer.Description,
                 offer.Experience.ToString(),
                 requirements.Select(r => new AiRequirementDto(r.Id, r.Name, r.Description)).ToList()),
-            cv.Data.Value), ct);
+            AiCandidateDto.FromParsedCv(cv.Data.Value)), ct);
 
         var answers = result.Assessments.ToDictionary(a => a.RequirementId);
 
@@ -140,9 +139,10 @@ public class AiEvaluationService : IAiEvaluationService
         application.AiStatus = AiEvaluationStatus.Completed;
         application.AiError = null;
         application.AiNextAttemptAt = null;
+
+        _logger.LogInformation("Application {ApplicationId} evaluated by AI with score {Score}", application.Id, score);
     }
 
-    // Offers without explicit requirements are scored against their tech stack, each item weighted equally.
     private static List<OfferRequirementDto> GetRequirements(OfferDto offer)
     {
         if (offer.Requirements.Count > 0)
@@ -161,8 +161,10 @@ public class AiEvaluationService : IAiEvaluationService
         application.AiNextAttemptAt = DateTime.UtcNow + delay;
     }
 
-    private static void Fail(JobApplication application, string error)
+    private void Fail(JobApplication application, string error)
     {
+        _logger.LogError("AI evaluation of application {ApplicationId} gave up: {Error}", application.Id, error);
+
         application.AiStatus = AiEvaluationStatus.Failed;
         application.AiError = Truncate(error, MaxErrorLength);
         application.AiNextAttemptAt = null;

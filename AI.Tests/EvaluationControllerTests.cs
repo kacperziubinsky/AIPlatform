@@ -1,6 +1,7 @@
 using Applicant.Controllers;
 using Applicant.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AI.Tests;
 
@@ -8,7 +9,8 @@ public class EvaluationControllerTests
 {
     private readonly StubHttpHandler _http = new();
 
-    private EvaluationController CreateEvaluationController() => new(TestData.LlmClient(_http));
+    private EvaluationController CreateEvaluationController() =>
+        new(TestData.Evaluator(_http), NullLogger<EvaluationController>.Instance);
 
     private void LlmAnswers(params object[] assessments) =>
         _http.Returns(TestData.LlmReply(new { requirements = assessments, summary = "  Dobry kandydat.  " }));
@@ -67,7 +69,7 @@ public class EvaluationControllerTests
     {
         var result = await CreateEvaluationController().Post(TestData.EvaluationRequest(), CancellationToken.None);
 
-        Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(result.Result).StatusCode);
         Assert.Empty(_http.RequestBodies);
     }
 
@@ -94,5 +96,17 @@ public class EvaluationControllerTests
 
         var obj = Assert.IsType<ObjectResult>(result.Result);
         Assert.Equal(502, obj.StatusCode);
+    }
+
+    [Fact]
+    public async Task Post_SendsEvaluationSchemaWithLevelEnum()
+    {
+        LlmAnswers(TestData.Assessment("R1", "full"));
+
+        await CreateEvaluationController().Post(TestData.EvaluationRequest("C#"), CancellationToken.None);
+
+        var body = Assert.Single(_http.RequestBodies);
+        Assert.Contains("\"requirement_assessment\"", body);
+        Assert.Contains("\"enum\":[\"none\",\"weak\",\"partial\",\"full\"]", body);
     }
 }

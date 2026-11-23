@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Recruitment.Models;
 
 namespace Recruitment.Data;
@@ -11,6 +11,7 @@ public class RecruitmentDbContext : DbContext
 
     public DbSet<JobApplication> Applications => Set<JobApplication>();
     public DbSet<Evaluation> Evaluations => Set<Evaluation>();
+    public DbSet<ApplicationStatusChange> StatusChanges => Set<ApplicationStatusChange>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,11 +31,28 @@ public class RecruitmentDbContext : DbContext
             e.Property(a => a.AiError).HasMaxLength(1000);
 
             e.HasIndex(a => new { a.AiStatus, a.AiNextAttemptAt });
+            e.HasIndex(a => a.RecruiterId);
+            e.HasIndex(a => a.ApplicantId);
+
+            e.HasMany(a => a.StatusHistory)
+                .WithOne(h => h.Application)
+                .HasForeignKey(h => h.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             e.HasMany(a => a.Evaluations)
                 .WithOne(ev => ev.Application)
                 .HasForeignKey(ev => ev.ApplicationId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ApplicationStatusChange>(e =>
+        {
+            e.HasKey(h => h.Id);
+            e.HasIndex(h => new { h.ApplicationId, h.ChangedAt });
+            e.Property(h => h.FromStatus).HasConversion<string>().HasMaxLength(30);
+            e.Property(h => h.ToStatus).HasConversion<string>().HasMaxLength(30);
+            e.Property(h => h.ChangedByRole).HasConversion<string>().HasMaxLength(20);
+            e.Property(h => h.Note).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<Evaluation>(e =>

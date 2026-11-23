@@ -29,6 +29,9 @@ namespace User.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("AiConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasColumnType("text");
@@ -39,6 +42,12 @@ namespace User.Migrations
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("NextParseAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ParseAttempts")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ParseError")
                         .HasColumnType("text");

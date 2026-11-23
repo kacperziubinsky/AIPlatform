@@ -1,11 +1,13 @@
 services:
   gateway:
-    container_name: gateway-service
     build:
       context: .
       dockerfile: Gateway/Dockerfile
     ports:
       - "8080:8080"
+    environment:
+      Jwt__Key: ${JWT_KEY}
+      Cors__Origins__0: "http://localhost:3000"
     depends_on:
       - auth
       - offer
@@ -13,76 +15,97 @@ services:
       - recruitment
 
   auth:
-    container_name: auth-servicels
-    
     build:
       context: .
       dockerfile: Auth/Dockerfile
     environment:
+      Jwt__Key: ${JWT_KEY}
+      InternalApiKey: ${INTERNAL_API_KEY}
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=auth_db;Username=postgres;Password=${POSTGRES_PASSWORD}"
       Services__UserUrl: "http://user:8080/"
-      InternalApiKey: "dev-internal-key-change-me"
     depends_on:
-      - db
-      - user
+      db:
+        condition: service_healthy
 
   offer:
-    container_name: offer-service
     build:
       context: .
       dockerfile: Offer/Dockerfile
+    environment:
+      Jwt__Key: ${JWT_KEY}
+      InternalApiKey: ${INTERNAL_API_KEY}
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=offer_db;Username=postgres;Password=${POSTGRES_PASSWORD}"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   user:
-    container_name: user-service
     build:
       context: .
       dockerfile: User/Dockerfile
     environment:
-      InternalApiKey: "dev-internal-key-change-me"
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=user_db;Username=postgres;Password=admin123"
+      Jwt__Key: ${JWT_KEY}
+      InternalApiKey: ${INTERNAL_API_KEY}
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=user_db;Username=postgres;Password=${POSTGRES_PASSWORD}"
       Services__AiUrl: "http://ai:8080/"
+      Services__RecruitmentUrl: "http://recruitment:8080/"
+      Storage__CvPath: "/app/cv-files"
+    volumes:
+      - cv_files:/app/cv-files
     depends_on:
-      - db
-      - ai
+      db:
+        condition: service_healthy
 
   recruitment:
-    container_name: recruitment-service
     build:
       context: .
       dockerfile: Recruitment/Dockerfile
     environment:
-      InternalApiKey: "dev-internal-key-change-me"
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=recruitment_db;Username=postgres;Password=admin123"
+      Jwt__Key: ${JWT_KEY}
+      InternalApiKey: ${INTERNAL_API_KEY}
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=recruitment_db;Username=postgres;Password=${POSTGRES_PASSWORD}"
       Services__OfferUrl: "http://offer:8080/"
       Services__UserUrl: "http://user:8080/"
       Services__AiUrl: "http://ai:8080/"
     depends_on:
-      - db
-      - offer
-      - user
-      - ai
+      db:
+        condition: service_healthy
 
   ai:
-    container_name: ai-service
     build:
       context: .
       dockerfile: AI/Dockerfile
     environment:
-      Llm__Url: "http://host.docker.internal:1234/api/v1/chat"
+      Llm__Url: "http://host.docker.internal:1234/v1/chat/completions"
+      Llm__Model: ${LLM_MODEL}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  frontend:
+    build:
+      context: ${FRONTEND_PATH:-https://github.com/kacperziubinsky/AIPlatform.git#frontend}
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:8080"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+
   db:
     image: postgres:17-alpine
-    container_name: postgres_db
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_PASSWORD: admin123
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: auth_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Serwisy robią migracje przy starcie, więc muszą poczekać, aż baza będzie gotowa.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auth_db"]
+      interval: 5s
+      retries: 20
 
 volumes:
   postgres_data:
+  cv_files:

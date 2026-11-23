@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using User.Data;
 using User.DTOs;
 using User.Models;
@@ -19,55 +19,40 @@ public class UserService : IUserService
         var user = await _context.Users.FindAsync(userId);
 
         if (user != null)
-        {
             return false;
-        }
 
-        UserProfile account = new UserProfile { Id = userId };
-        
-        _context.Users.Add(account);
+        _context.Users.Add(new UserProfile { Id = userId });
         await _context.SaveChangesAsync();
-        
+
         return true;
     }
 
-    public async Task<List<UserResponse>> GetAllUsersAsync()
+    public async Task<List<UserResponse>> GetUsersAsync(IReadOnlyCollection<Guid> ids)
     {
+        if (ids.Count == 0)
+            return [];
+
         return await _context.Users
-            .Select(u => new UserResponse
-            {
-                Id = u.Id,
-                Firstname = u.Firstname,
-                Lastname = u.Lastname,
-                Phone = u.Phone,
-                City = u.City,
-                Stack = u.Stack,
-                Experience = u.Experience
-            })
+            .AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .OrderBy(u => u.Lastname).ThenBy(u => u.Firstname)
+            .Select(u => ToResponse(u))
             .ToListAsync();
     }
-    
+
     public async Task<UserResponse?> GetUserAsync(Guid userId)
     {
         return await _context.Users
+            .AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new UserResponse
-            {
-                Id = u.Id,
-                Firstname = u.Firstname,
-                Lastname = u.Lastname,
-                Phone = u.Phone,
-                City = u.City,
-                Stack = u.Stack,
-                Experience = u.Experience
-            })
+            .Select(u => ToResponse(u))
             .FirstOrDefaultAsync();
     }
 
     public async Task<UserResponse?> UpdateUserAsync(Guid userId, UpdateUserRequest request)
     {
         var user = await _context.Users.FindAsync(userId);
-        
+
         if (user == null)
         {
             user = new UserProfile { Id = userId };
@@ -85,4 +70,15 @@ public class UserService : IUserService
 
         return await GetUserAsync(userId);
     }
+
+    private static UserResponse ToResponse(UserProfile u) => new()
+    {
+        Id = u.Id,
+        Firstname = u.Firstname,
+        Lastname = u.Lastname,
+        Phone = u.Phone,
+        City = u.City,
+        Stack = u.Stack,
+        Experience = u.Experience
+    };
 }

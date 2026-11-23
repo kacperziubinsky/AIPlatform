@@ -22,6 +22,46 @@ namespace Recruitment.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Recruitment.Models.ApplicationStatusChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ChangedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChangedByRole")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId", "ChangedAt");
+
+                    b.ToTable("StatusChanges");
+                });
+
             modelBuilder.Entity("Recruitment.Models.Evaluation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -121,12 +161,27 @@ namespace Recruitment.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApplicantId");
+
+                    b.HasIndex("RecruiterId");
+
                     b.HasIndex("AiStatus", "AiNextAttemptAt");
 
                     b.HasIndex("OfferId", "ApplicantId")
                         .IsUnique();
 
                     b.ToTable("Applications");
+                });
+
+            modelBuilder.Entity("Recruitment.Models.ApplicationStatusChange", b =>
+                {
+                    b.HasOne("Recruitment.Models.JobApplication", "Application")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
                 });
 
             modelBuilder.Entity("Recruitment.Models.Evaluation", b =>
@@ -178,6 +233,8 @@ namespace Recruitment.Migrations
             modelBuilder.Entity("Recruitment.Models.JobApplication", b =>
                 {
                     b.Navigation("Evaluations");
+
+                    b.Navigation("StatusHistory");
                 });
 #pragma warning restore 612, 618
         }

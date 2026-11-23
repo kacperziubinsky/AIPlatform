@@ -24,7 +24,7 @@ public class CVControllerTests
     {
         var userId = Guid.NewGuid();
 
-        var result = await CreateCvController(userId).UploadAsync(TestData.File());
+        var result = await CreateCvController(userId).UploadAsync(TestData.File(), aiConsent: true);
 
         var status = Assert.IsType<StatusCodeResult>(result);
         Assert.Equal(StatusCodes.Status201Created, status.StatusCode);
@@ -35,7 +35,7 @@ public class CVControllerTests
     public async Task Upload_Docx_Returns201()
     {
         var result = await CreateCvController(Guid.NewGuid())
-            .UploadAsync(TestData.File("cv.docx", TestData.DocxBytes));
+            .UploadAsync(TestData.File("cv.docx", TestData.DocxBytes), aiConsent: true);
 
         Assert.IsType<StatusCodeResult>(result);
     }
@@ -43,7 +43,7 @@ public class CVControllerTests
     [Fact]
     public async Task Upload_NoUserClaim_ReturnsUnauthorized()
     {
-        var result = await CreateCvController(userId: null).UploadAsync(TestData.File());
+        var result = await CreateCvController(userId: null).UploadAsync(TestData.File(), aiConsent: true);
 
         Assert.IsType<UnauthorizedResult>(result);
     }
@@ -57,6 +57,21 @@ public class CVControllerTests
         await AssertUploadRejected(TestData.File(content: new byte[5 * 1024 * 1024 + 1]));
 
     [Fact]
+    public async Task Upload_WithoutAiConsent_Returns400()
+    {
+        var result = await CreateCvController(Guid.NewGuid()).UploadAsync(TestData.File(), aiConsent: false);
+
+        var problem = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(400, problem.StatusCode);
+        Assert.Contains("AI", Assert.IsType<ProblemDetails>(problem.Value).Detail);
+        _service.Verify(s => s.UploadCvAsync(It.IsAny<IFormFile>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Upload_PdfContentWithDocxExtension_Returns400() =>
+        await AssertUploadRejected(TestData.File("cv.docx", TestData.PdfBytes));
+
+    [Fact]
     public async Task Upload_NotPdfOrDocxContent_Returns400() =>
         await AssertUploadRejected(TestData.File(content: "just text"u8.ToArray()));
 
@@ -65,16 +80,16 @@ public class CVControllerTests
     {
         _service.Setup(s => s.UploadCvAsync(It.IsAny<IFormFile>(), It.IsAny<Guid>())).ReturnsAsync(false);
 
-        var result = await CreateCvController(Guid.NewGuid()).UploadAsync(TestData.File("cv.txt"));
+        var result = await CreateCvController(Guid.NewGuid()).UploadAsync(TestData.File(), aiConsent: true);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
     private async Task AssertUploadRejected(IFormFile? file)
     {
-        var result = await CreateCvController(Guid.NewGuid()).UploadAsync(file);
+        var result = await CreateCvController(Guid.NewGuid()).UploadAsync(file, aiConsent: true);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(result).StatusCode);
         _service.Verify(s => s.UploadCvAsync(It.IsAny<IFormFile>(), It.IsAny<Guid>()), Times.Never);
     }
 

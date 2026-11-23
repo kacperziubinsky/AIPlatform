@@ -1,4 +1,4 @@
-﻿using CategoryEnum = Offer.Models.Enums.Category;
+using CategoryEnum = Offer.Models.Enums.Category;
 using ExperienceEnum = Offer.Models.Enums.Experience;
 
 using Offer.Data;
@@ -36,8 +36,8 @@ public static class TestData
         Experience = experience ?? ExperienceA,
         StartDate = start ?? DateTime.UtcNow.AddDays(1),
         EndDate = end ?? DateTime.UtcNow.AddDays(30),
-        Requirements = requirements,
-        Stack = stack
+        Requirements = requirements ?? [],
+        Stack = stack ?? []
     };
 
     public static UpdateOfferRequest UpdateRequest(
@@ -59,8 +59,8 @@ public static class TestData
         Experience = experience ?? ExperienceA,
         StartDate = start ?? DateTime.UtcNow.AddDays(1),
         EndDate = end ?? DateTime.UtcNow.AddDays(30),
-        Requirements = requirements,
-        Stack = stack
+        Requirements = requirements ?? [],
+        Stack = stack ?? []
     };
 
     public static OfferResponse Response(Guid? id = null, Guid? authorId = null) => new()

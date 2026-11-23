@@ -20,7 +20,7 @@ public class ApplicationServiceTests
     private ApplicationService CreateService(RecruitmentDbContext db) => new(db, _offers.Object, _users.Object);
 
     private void OfferReturns(OfferDto? offer) =>
-        _offers.Setup(o => o.GetOfferAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(offer);
+        _offers.Setup(o => o.GetOfferAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync(offer);
 
     private void CvReturns(CvDto? cv) =>
         _users.Setup(u => u.GetCvAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))

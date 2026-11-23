@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build and test (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore "AI platform.sln"
+
+      - name: Build
+        run: dotnet build "AI platform.sln" --no-restore -c Release -warnaserror
+
+      - name: Unit tests
+        run: >
+          dotnet test "AI platform.sln" --no-build -c Release
+          --filter "FullyQualifiedName!~Integration.Tests"
+          --logger trx --results-directory TestResults
+
+      - name: Integration tests (PostgreSQL via Testcontainers)
+        run: >
+          dotnet test Integration.Tests/Integration.Tests.csproj --no-build -c Release
+          --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+
+  docker-build:
+    name: Docker images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend images
+        run: docker compose build gateway auth offer user recruitment ai

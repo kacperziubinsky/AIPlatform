@@ -1,12 +1,13 @@
 using System.Net;
+using System.Text.Json;
 using Applicant.Models;
+using Applicant.Services;
 
 namespace AI.Tests;
 
 public class LlmClientTests
 {
     private readonly StubHttpHandler _http = new();
-
 
     [Fact]
     public async Task CompleteJson_ValidReply_ReturnsObject()
@@ -20,6 +21,55 @@ public class LlmClientTests
     }
 
     [Fact]
+    public async Task CompleteJson_SendsMessagesAndSchema()
+    {
+        _http.Returns(TestData.LlmReply("{}"));
+
+        await TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("my system prompt", "my input", LlmSchemas.Cv);
+
+        using var body = JsonDocument.Parse(Assert.Single(_http.RequestBodies));
+        var messages = body.RootElement.GetProperty("messages");
+        Assert.Equal("system", messages[0].GetProperty("role").GetString());
+        Assert.Equal("my system prompt", messages[0].GetProperty("content").GetString());
+        Assert.Equal("my input", messages[1].GetProperty("content").GetString());
+
+        var format = body.RootElement.GetProperty("response_format");
+        Assert.Equal("json_schema", format.GetProperty("type").GetString());
+        Assert.True(format.GetProperty("json_schema").GetProperty("strict").GetBoolean());
+        Assert.Equal("object", format.GetProperty("json_schema").GetProperty("schema").GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public async Task CompleteJson_WithoutSchema_SendsNoResponseFormat()
+    {
+        _http.Returns(TestData.LlmReply("{}"));
+
+        await TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("system", "input");
+
+        Assert.DoesNotContain("response_format", Assert.Single(_http.RequestBodies));
+    }
+
+    [Fact]
+    public async Task CompleteJson_ReasoningOff_SendsReasoningEffortNone()
+    {
+        _http.Returns(TestData.LlmReply("{}"));
+
+        await TestData.LlmClient(_http, reasoning: "off").CompleteJsonAsync<ApplicantProfile>("system", "input");
+
+        Assert.Contains("\"reasoning_effort\":\"none\"", Assert.Single(_http.RequestBodies));
+    }
+
+    [Fact]
+    public async Task CompleteJson_ReasoningOn_KeepsModelDefault()
+    {
+        _http.Returns(TestData.LlmReply("{}"));
+
+        await TestData.LlmClient(_http, reasoning: "on").CompleteJsonAsync<ApplicantProfile>("system", "input");
+
+        Assert.DoesNotContain("reasoning_effort", Assert.Single(_http.RequestBodies));
+    }
+
+    [Fact]
     public async Task CompleteJson_ReplyInCodeFence_IsUnwrapped()
     {
         _http.Returns(TestData.LlmReply("```json\n{\"full_name\": \"Jan\"}\n```"));
@@ -27,18 +77,6 @@ public class LlmClientTests
         var result = await TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("system", "input");
 
         Assert.Equal("Jan", result!.FullName);
-    }
-
-    [Fact]
-    public async Task CompleteJson_SendsPromptAndInput()
-    {
-        _http.Returns(TestData.LlmReply("{}"));
-
-        await TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("my system prompt", "my input");
-
-        var body = Assert.Single(_http.RequestBodies);
-        Assert.Contains("\"system_prompt\":\"my system prompt\"", body);
-        Assert.Contains("\"input\":\"my input\"", body);
     }
 
     [Fact]
@@ -52,9 +90,9 @@ public class LlmClientTests
     }
 
     [Fact]
-    public async Task CompleteJson_NoMessageInOutput_ReturnsNull()
+    public async Task CompleteJson_NoChoices_ReturnsNull()
     {
-        _http.Returns(TestData.LlmRaw("{\"output\": [{\"type\": \"reasoning\", \"content\": \"...\"}]}"));
+        _http.Returns(TestData.LlmRaw("{\"choices\": []}"));
 
         var result = await TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("system", "input");
 
@@ -71,31 +109,51 @@ public class LlmClientTests
     }
 
     [Fact]
-    public async Task CompleteJson_ModelRejectsReasoning_RetriesWithoutIt()
+    public async Task CompleteJson_ModelRejectsReasoning_Throws()
     {
-        _http.Returns(TestData.LlmRaw("{\"error\": {\"param\": \"reasoning\"}}", HttpStatusCode.BadRequest))
-             .Returns(TestData.LlmReply(new { full_name = "Jan" }));
-        var client = TestData.LlmClient(_http);
+        _http.Returns(TestData.LlmRaw("{\"error\": \"unknown param reasoning_effort\"}", HttpStatusCode.BadRequest));
 
-        var result = await client.CompleteJsonAsync<ApplicantProfile>("system", "input");
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("system", "input"));
 
-        Assert.Equal("Jan", result!.FullName);
-        Assert.Contains("\"reasoning\"", _http.RequestBodies[0]);
-        Assert.DoesNotContain("\"reasoning\"", _http.RequestBodies[1]);
+        Assert.Single(_http.RequestBodies);
     }
 
     [Fact]
-    public async Task CompleteJson_ModelRejectedReasoningBefore_SkipsItNextTime()
+    public async Task Native_SendsPromptAndInput()
     {
-        _http.Returns(TestData.LlmRaw("\"reasoning\" not supported", HttpStatusCode.BadRequest))
-             .Returns(TestData.LlmReply("{}"))
-             .Returns(TestData.LlmReply("{}"));
-        var client = TestData.LlmClient(_http);
+        _http.Returns(TestData.NativeReply("{}"));
 
-        await client.CompleteJsonAsync<ApplicantProfile>("system", "input");
-        await client.CompleteJsonAsync<ApplicantProfile>("system", "input");
+        await TestData.LlmClient(_http, api: "native").CompleteJsonAsync<ApplicantProfile>("my system prompt", "my input", LlmSchemas.Cv);
 
-        Assert.Equal(3, _http.RequestBodies.Count);
-        Assert.DoesNotContain("\"reasoning\"", _http.RequestBodies[2]);
+        var body = Assert.Single(_http.RequestBodies);
+        Assert.Contains("\"system_prompt\":\"my system prompt\"", body);
+        Assert.Contains("\"input\":\"my input\"", body);
+        Assert.Contains("\"reasoning\":\"off\"", body);
+        Assert.DoesNotContain("response_format", body);
     }
+
+    [Fact]
+    public async Task Native_ValidReply_ReturnsObject()
+    {
+        _http.Returns(TestData.NativeReply("{\"full_name\": \"Jan\"}"));
+
+        var result = await TestData.LlmClient(_http, api: "native").CompleteJsonAsync<ApplicantProfile>("system", "input");
+
+        Assert.Equal("Jan", result!.FullName);
+    }
+
+    [Fact]
+    public async Task Native_NoMessageInOutput_ReturnsNull()
+    {
+        _http.Returns(TestData.LlmRaw("{\"output\": [{\"type\": \"reasoning\", \"content\": \"...\"}]}"));
+
+        var result = await TestData.LlmClient(_http, api: "native").CompleteJsonAsync<ApplicantProfile>("system", "input");
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void UnknownApi_Throws() =>
+        Assert.Throws<InvalidOperationException>(() => TestData.LlmClient(_http, api: "gemini"));
 }

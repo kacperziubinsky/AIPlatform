@@ -44,7 +44,45 @@ public class ApplicationsControllerTests
 
         var result = await CreateApplicationsController(Guid.NewGuid()).CreateAsync(TestData.CreateRequest());
 
-        Assert.IsType<ConflictObjectResult>(result);
+        var problem = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(409, problem.StatusCode);
+        Assert.IsType<ProblemDetails>(problem.Value);
+    }
+
+    [Fact]
+    public async Task GetCandidate_Owned_Returns200()
+    {
+        var recruiterId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var candidate = new CandidateResponse(Guid.NewGuid(), null,
+            new CandidateCvResponse(Guid.NewGuid(), "cv.pdf", DateTime.UtcNow, "Completed", null, null, false, "/x"));
+        _service.Setup(s => s.GetCandidateAsync(recruiterId, id, It.IsAny<CancellationToken>())).ReturnsAsync(candidate);
+
+        var result = await CreateApplicationsController(recruiterId).GetCandidateAsync(id, CancellationToken.None);
+
+        Assert.Same(candidate, Assert.IsType<OkObjectResult>(result).Value);
+    }
+
+    [Fact]
+    public async Task GetCandidate_NotOwned_Returns404()
+    {
+        var result = await CreateApplicationsController(Guid.NewGuid()).GetCandidateAsync(Guid.NewGuid(), CancellationToken.None);
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task DownloadCv_Owned_ReturnsFile()
+    {
+        var recruiterId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _service.Setup(s => s.GetCvFileAsync(recruiterId, id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new CvFileDto([1, 2, 3], "cv.pdf", "application/pdf"));
+
+        var result = await CreateApplicationsController(recruiterId).DownloadCvAsync(id, CancellationToken.None);
+
+        var file = Assert.IsType<FileContentResult>(result);
+        Assert.Equal("cv.pdf", file.FileDownloadName);
     }
 
     [Fact]
@@ -53,10 +91,7 @@ public class ApplicationsControllerTests
         _service.Setup(s => s.CreateAsync(It.IsAny<Guid>(), It.IsAny<CreateApplicationRequest>()))
                 .ThrowsAsync(new KeyNotFoundException("Offer not found."));
 
-        var result = await CreateApplicationsController(Guid.NewGuid()).CreateAsync(TestData.CreateRequest());
-
-        var notFound = Assert.IsType<NotFoundObjectResult>(result);
-        Assert.Equal("Offer not found.", notFound.Value);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => CreateApplicationsController(Guid.NewGuid()).CreateAsync(TestData.CreateRequest()));
     }
 
     [Fact]
@@ -65,9 +100,7 @@ public class ApplicationsControllerTests
         _service.Setup(s => s.CreateAsync(It.IsAny<Guid>(), It.IsAny<CreateApplicationRequest>()))
                 .ThrowsAsync(new InvalidOperationException("closed"));
 
-        var result = await CreateApplicationsController(Guid.NewGuid()).CreateAsync(TestData.CreateRequest());
-
-        Assert.IsType<BadRequestObjectResult>(result);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateApplicationsController(Guid.NewGuid()).CreateAsync(TestData.CreateRequest()));
     }
 
 
@@ -119,9 +152,7 @@ public class ApplicationsControllerTests
         _service.Setup(s => s.WithdrawAsync(It.IsAny<Guid>(), It.IsAny<Guid>()))
                 .ThrowsAsync(new InvalidOperationException("final"));
 
-        var result = await CreateApplicationsController(Guid.NewGuid()).WithdrawAsync(Guid.NewGuid());
-
-        Assert.IsType<ConflictObjectResult>(result);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateApplicationsController(Guid.NewGuid()).WithdrawAsync(Guid.NewGuid()));
     }
 
 
@@ -175,10 +206,8 @@ public class ApplicationsControllerTests
         _service.Setup(s => s.ChangeStatusAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ChangeStatusRequest>()))
                 .ThrowsAsync(new InvalidOperationException("no"));
 
-        var result = await CreateApplicationsController(Guid.NewGuid())
-            .ChangeStatusAsync(Guid.NewGuid(), TestData.StatusRequest());
-
-        Assert.IsType<ConflictObjectResult>(result);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateApplicationsController(Guid.NewGuid())
+            .ChangeStatusAsync(Guid.NewGuid(), TestData.StatusRequest()));
     }
 
 

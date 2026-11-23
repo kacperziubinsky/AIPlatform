@@ -2,7 +2,6 @@ using Recruitment.Models.Enums;
 
 namespace Recruitment.Models;
 
-// Snapshot of the requirement at evaluation time, so the score stays explainable after the offer is edited.
 public class RequirementAssessment
 {
     public Guid RequirementId { get; set; }

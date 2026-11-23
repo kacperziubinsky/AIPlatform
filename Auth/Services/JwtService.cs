@@ -1,8 +1,7 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using Auth.Models;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Auth.Data;
-using Auth.Models;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Auth.Services;
@@ -30,7 +29,7 @@ public class JwtService : IJwtService
                 user.Role.ToString()),
         };
         
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JWT:Key"] ?? string.Empty));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? throw new InvalidOperationException("Missing config: Jwt:Key")));
         
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 

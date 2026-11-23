@@ -44,7 +44,6 @@ public class ScoringRulesTests
 
     [Fact]
     public void Score_EachMissingRequiredHalvesScore() =>
-        // 50% achieved, two required misses: 50 * 0.5 * 0.5 = 12.5, rounded away from zero
         Assert.Equal(13, ScoreCalculator.Calculate([
             Assessment(MatchLevel.Full, weight: 2),
             Assessment(MatchLevel.None, required: true),

@@ -5,9 +5,10 @@ namespace Recruitment.Services;
 
 public class OfferServiceClient(HttpClient client) : IOfferServiceClient
 {
-    public async Task<OfferDto?> GetOfferAsync(Guid offerId, CancellationToken ct = default)
+    public async Task<OfferDto?> GetOfferAsync(Guid offerId, bool includeDeleted = false, CancellationToken ct = default)
     {
-        using var response = await client.GetAsync($"offers/{offerId}", ct);
+        var url = includeDeleted ? $"offers/{offerId}?includeDeleted=true" : $"offers/{offerId}";
+        using var response = await client.GetAsync(url, ct);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;

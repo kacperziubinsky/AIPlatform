@@ -1,4 +1,4 @@
-﻿using Recruitment.Models.Enums;
+using Recruitment.Models.Enums;
 
 namespace Recruitment.Models;
 
@@ -29,4 +29,5 @@ public class JobApplication
     public DateTime UpdatedAt { get; set; }
 
     public List<Evaluation> Evaluations { get; set; } = new();
+    public List<ApplicationStatusChange> StatusHistory { get; set; } = new();
 }

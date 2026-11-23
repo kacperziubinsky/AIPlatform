@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Offer.Data;
 using Offer.DTOs;
 using Offer.Models;
@@ -251,6 +251,51 @@ public class OfferServiceTests
 
         Assert.True(result);
         Assert.Equal(0, await db.Offers.CountAsync());
+        var deleted = await db.Offers.IgnoreQueryFilters().SingleAsync();
+        Assert.NotNull(deleted.DeletedAt);
+    }
+
+    [Fact]
+    public async Task DeleteOffer_DeletedOffer_IsHiddenButAvailableWithIncludeDeleted()
+    {
+        await using var db = CreateDb();
+        var author = Guid.NewGuid();
+        var seeded = await TestData.SeedOfferAsync(db, authorId: author);
+        var service = new OfferService(db);
+
+        await service.DeleteOfferAsync(seeded.Id, author);
+
+        Assert.Null(await service.GetOfferByIdAsync(seeded.Id));
+        Assert.NotNull((await service.GetOfferByIdAsync(seeded.Id, includeDeleted: true))!.DeletedAt);
+        Assert.Empty((await service.GetOffersAsync(null)).Items);
+        Assert.Empty(await service.GetOffersByAuthorAsync(author));
+    }
+
+    [Fact]
+    public async Task DeleteOffer_AlreadyDeleted_ThrowsNotFound()
+    {
+        await using var db = CreateDb();
+        var author = Guid.NewGuid();
+        var seeded = await TestData.SeedOfferAsync(db, authorId: author);
+        await new OfferService(db).DeleteOfferAsync(seeded.Id, author);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            new OfferService(db).DeleteOfferAsync(seeded.Id, author));
+    }
+
+    [Fact]
+    public async Task DeleteAuthorOffers_SoftDeletesOnlyThatAuthorsOffers()
+    {
+        await using var db = CreateDb();
+        var author = Guid.NewGuid();
+        await TestData.SeedOfferAsync(db, authorId: author);
+        await TestData.SeedOfferAsync(db, authorId: author);
+        await TestData.SeedOfferAsync(db, authorId: Guid.NewGuid(), title: "cudza");
+
+        var count = await new OfferService(db).DeleteAuthorOffersAsync(author);
+
+        Assert.Equal(2, count);
+        Assert.Equal("cudza", Assert.Single(await db.Offers.ToListAsync()).Title);
     }
 
     [Fact]
@@ -285,7 +330,7 @@ public class OfferServiceTests
 
         var result = await new OfferService(db).GetOffersAsync(null);
 
-        Assert.Equal("aktywna", Assert.Single(result).Title);
+        Assert.Equal("aktywna", Assert.Single(result.Items).Title);
     }
 
     [Fact]
@@ -298,7 +343,7 @@ public class OfferServiceTests
 
         var result = await new OfferService(db).GetOffersAsync(null);
 
-        Assert.Equal(new[] { "najnowsza", "środkowa", "najstarsza" }, result.Select(o => o.Title));
+        Assert.Equal(new[] { "najnowsza", "środkowa", "najstarsza" }, result.Items.Select(o => o.Title));
     }
 
     [Fact]
@@ -311,7 +356,7 @@ public class OfferServiceTests
         var result = await new OfferService(db)
             .GetOffersAsync(new OfferFilterRequest { Category = TestData.CategoryB });
 
-        Assert.Equal("B", Assert.Single(result).Title);
+        Assert.Equal("B", Assert.Single(result.Items).Title);
     }
 
     [Fact]
@@ -324,7 +369,7 @@ public class OfferServiceTests
         var result = await new OfferService(db)
             .GetOffersAsync(new OfferFilterRequest { Experience = TestData.ExperienceB });
 
-        Assert.Equal("B", Assert.Single(result).Title);
+        Assert.Equal("B", Assert.Single(result.Items).Title);
     }
 
     [Fact]
@@ -338,42 +383,58 @@ public class OfferServiceTests
         var result = await new OfferService(db)
             .GetOffersAsync(new OfferFilterRequest { MinSalary = 5000, MaxSalary = 10000 });
 
-        Assert.Equal("średnia", Assert.Single(result).Title);
+        Assert.Equal("średnia", Assert.Single(result.Items).Title);
     }
 
     [Fact]
-    public async Task GetOffers_RespectsLimit()
+    public async Task GetOffers_ReturnsRequestedPageAndTotal()
     {
         await using var db = CreateDb();
         for (var i = 0; i < 5; i++)
             await TestData.SeedOfferAsync(db, title: $"o{i}", createdOn: DateTime.UtcNow.AddMinutes(-i));
 
-        var result = await new OfferService(db).GetOffersAsync(new OfferFilterRequest { Limit = 2 });
+        var result = await new OfferService(db).GetOffersAsync(new OfferFilterRequest { Page = 2, PageSize = 2 });
 
-        Assert.Equal(2, result.Count);
+        Assert.Equal(new[] { "o2", "o3" }, result.Items.Select(o => o.Title));
+        Assert.Equal(2, result.Page);
+        Assert.Equal(5, result.TotalCount);
+        Assert.Equal(3, result.TotalPages);
     }
 
     [Fact]
-    public async Task GetOffers_NonPositiveLimit_FallsBackToDefault()
+    public async Task GetOffers_PageSizeAboveMaximum_IsCapped()
     {
         await using var db = CreateDb();
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < OfferFilterRequest.MaxPageSize + 5; i++)
             await TestData.SeedOfferAsync(db, title: $"o{i}");
 
-        var result = await new OfferService(db).GetOffersAsync(new OfferFilterRequest { Limit = 0 });
+        var result = await new OfferService(db).GetOffersAsync(new OfferFilterRequest { PageSize = 1_000_000 });
 
-        Assert.Equal(3, result.Count);
+        Assert.Equal(OfferFilterRequest.MaxPageSize, result.Items.Count);
+        Assert.Equal(OfferFilterRequest.MaxPageSize, result.PageSize);
     }
 
     [Fact]
-    public async Task GetAllOffers_RespectsLimit()
+    public async Task GetOffers_NonPositivePage_FallsBackToFirst()
     {
         await using var db = CreateDb();
-        for (var i = 0; i < 4; i++)
-            await TestData.SeedOfferAsync(db, title: $"o{i}");
+        await TestData.SeedOfferAsync(db, title: "o");
 
-        var result = await new OfferService(db).GetAllOffersAsync(limit: 3);
+        var result = await new OfferService(db).GetOffersAsync(new OfferFilterRequest { Page = 0, PageSize = 0 });
 
-        Assert.Equal(3, result.Count);
+        Assert.Equal(1, result.Page);
+        Assert.Single(result.Items);
+    }
+
+    [Fact]
+    public void FilterRequest_PageSizeAboveMaximum_FailsValidation()
+    {
+        var request = new OfferFilterRequest { PageSize = 1_000_000 };
+        var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+
+        var valid = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            request, new System.ComponentModel.DataAnnotations.ValidationContext(request), results, validateAllProperties: true);
+
+        Assert.False(valid);
     }
 }

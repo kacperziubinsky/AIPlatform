@@ -3,6 +3,8 @@ using User.Models;
 
 namespace User.Services;
 
+public class CvRejectedException(string message) : Exception(message);
+
 public class CvParserClient(HttpClient client) : ICvParserClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -19,8 +21,11 @@ public class CvParserClient(HttpClient client) : ICvParserClient
         using var response = await client.PostAsync("api/applicant", form, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
+        if ((int)response.StatusCode is >= 400 and < 500)
+            throw new CvRejectedException($"AI service rejected the CV ({(int)response.StatusCode}): {body}");
+
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"AI service returned {(int)response.StatusCode}: {body}");
+            throw new HttpRequestException($"AI service returned {(int)response.StatusCode}: {body}", null, response.StatusCode);
 
         var data = JsonSerializer.Deserialize<ParsedCvData>(body, JsonOptions)
                    ?? throw new InvalidOperationException("AI service returned an empty result.");

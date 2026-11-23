@@ -1,9 +1,11 @@
-﻿using System.Security.Authentication;
+using Auth.Models;
+using System.Security.Authentication;
 using Auth.Data;
 using Auth.Models.Enums;
 using Auth.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Auth.Tests;
@@ -28,7 +30,7 @@ public class AuthServiceTests
             .Options);
 
     private AuthService CreateService(AuthDbContext db) =>
-        new(db, _jwt.Object, _hasher.Object, _users.Object);
+        new(db, _jwt.Object, _hasher.Object, _users.Object, NullLogger<AuthService>.Instance);
 
     private void PasswordCheckReturns(PasswordVerificationResult result) =>
         _hasher.Setup(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -146,5 +148,34 @@ public class AuthServiceTests
             CreateService(db).RegisterAsync(TestData.RegisterRequest()));
 
         Assert.Equal(0, await db.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task DeleteAccount_RemovesTheAccount()
+    {
+        await using var db = CreateDb();
+        var user = await TestData.SeedUserAsync(db);
+
+        await CreateService(db).DeleteAccountAsync(user.Id);
+
+        Assert.Equal(0, await db.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task DeleteAccount_Unknown_ThrowsNotFound()
+    {
+        await using var db = CreateDb();
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => CreateService(db).DeleteAccountAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task Login_InactiveAccount_Throws()
+    {
+        await using var db = CreateDb();
+        await TestData.SeedUserAsync(db, active: false);
+        PasswordCheckReturns(PasswordVerificationResult.Success);
+
+        await Assert.ThrowsAsync<InvalidCredentialException>(() => CreateService(db).LoginAsync(TestData.LoginRequest()));
     }
 }
