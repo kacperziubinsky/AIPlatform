@@ -1,4 +1,4 @@
-name: Deploy Frontend
+name: Deploy Frontend to Debian
 
 on:
   push:
@@ -7,19 +7,30 @@ on:
 
 jobs:
   deploy:
+    name: Deploy Frontend to Debian
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy via SSH
+      - uses: actions/checkout@v4
+
+      - name: Copy frontend files via SCP
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          source: "."
+          target: "/root/AIPlatform-frontend"
+          rm: true
+          exclude: ".git/**,node_modules/**,.next/**,.env*"
+
+      - name: Rebuild and restart frontend container
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.HOST }}
-          username: ${{ secrets.USER }}
+          username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           script: |
-            cd ~/AIPlatform-frontend
-            git fetch origin
-            git checkout frontend
-            git reset --hard origin/frontend
+            cd /root/AIPlatform-frontend
             docker build --build-arg NEXT_PUBLIC_API_URL=https://api.twojadomena.pl -t aiplatform-frontend .
             docker stop aiplatform-frontend || true
             docker rm aiplatform-frontend || true
