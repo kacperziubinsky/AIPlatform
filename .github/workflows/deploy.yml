@@ -31,8 +31,8 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           script: |
             cd /root/AIPlatform-frontend
-            docker build --build-arg NEXT_PUBLIC_API_URL=https://api.twojadomena.pl -t aiplatform-frontend .
+            docker build --build-arg NEXT_PUBLIC_API_URL=http://116.202.19.88:8080 -t aiplatform-frontend .
             docker stop aiplatform-frontend || true
             docker rm aiplatform-frontend || true
-            docker run -d --name aiplatform-frontend --restart unless-stopped -p 127.0.0.1:3000:3000 aiplatform-frontend
+            docker run -d --name aiplatform-frontend --restart unless-stopped -p 3000:3000 aiplatform-frontend
             docker image prune -f
