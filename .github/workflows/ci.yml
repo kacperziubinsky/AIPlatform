@@ -47,3 +47,31 @@ jobs:
 
       - name: Build backend images
         run: docker compose build gateway auth offer user recruitment ai
+  deploy:
+      name: Deploy to Debian
+      runs-on: ubuntu-latest
+      needs: [build-and-test, docker-build]
+      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      steps:
+        - uses: actions/checkout@v4
+  
+        - name: Copy files via SCP
+          uses: appleboy/scp-action@v0.1.7
+          with:
+            host: ${{ secrets.HOST }}
+            username: ${{ secrets.USERNAME }}
+            key: ${{ secrets.SSH_KEY }}
+            source: "."
+            target: "/root/AIPlatform"
+            exclude: ".git/**,**/bin/**,**/obj/**,.vs/**,.idea/**,.env*"
+  
+        - name: Rebuild and restart backend services
+          uses: appleboy/ssh-action@v1.2.0
+          with:
+            host: ${{ secrets.HOST }}
+            username: ${{ secrets.USERNAME }}
+            key: ${{ secrets.SSH_KEY }}
+            script: |
+              cd /root/AIPlatform
+              docker compose up -d --build gateway auth offer user recruitment ai
+              docker image prune -f
