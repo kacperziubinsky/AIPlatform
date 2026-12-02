@@ -23,6 +23,7 @@ export default function FilterBar() {
 
   const applyFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     Object.entries(updates).forEach(([key, value]) => {
       if (value !== null && value !== "") {

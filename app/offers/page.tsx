@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SearchBar from "@/components/ui/search-bar";
 import FilterBar from "@/components/ui/filter-bar";
 import { fetchJobOffers } from "@/services/offer-service";
 import { JobOffer, Category, Experience } from "@/types/offer";
-import Link from "next/dist/client/link";
+import Link from "next/link";
+
+const PAGE_SIZE = 20;
 
 function OffersContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   const searchTerm = searchParams.get("searchTerm") || "";
@@ -16,8 +19,12 @@ function OffersContent() {
   const experienceParam = searchParams.get("experience");
   const minSalaryParam = searchParams.get("minSalary");
   const maxSalaryParam = searchParams.get("maxSalary");
+  const parsedPage = Number(searchParams.get("page"));
+  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const [offers, setOffers] = useState<JobOffer[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,10 +40,16 @@ function OffersContent() {
           experience: experienceParam !== null ? (Number(experienceParam) as Experience) : undefined,
           minSalary: minSalaryParam ? Number(minSalaryParam) : undefined,
           maxSalary: maxSalaryParam ? Number(maxSalaryParam) : undefined,
-          limit: 50,
+          page,
+          pageSize: PAGE_SIZE,
         });
-        setOffers(data);
+        setOffers(data.items ?? []);
+        setTotalCount(data.totalCount ?? 0);
+        setTotalPages(data.totalPages ?? 0);
       } catch (err) {
+        setOffers([]);
+        setTotalCount(0);
+        setTotalPages(0);
         setError(err instanceof Error ? err.message : "Nie udało się pobrać ofert");
       } finally {
         setIsLoading(false);
@@ -44,7 +57,16 @@ function OffersContent() {
     };
 
     loadOffers();
-  }, [searchTerm, categoryParam, experienceParam, minSalaryParam, maxSalaryParam]);
+  }, [searchTerm, categoryParam, experienceParam, minSalaryParam, maxSalaryParam, page]);
+
+  const goToPage = (target: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (target <= 1) params.delete("page");
+    else params.set("page", target.toString());
+    const query = params.toString();
+    router.push(query ? `/offers?${query}` : "/offers");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <main className="container mx-auto px-4 py-8 max-w-5xl">
@@ -114,6 +136,28 @@ function OffersContent() {
           </div>
         )}
       </section>
+
+      {!isLoading && totalPages > 1 && (
+        <nav className="mt-8 flex items-center justify-between" aria-label="Paginacja">
+          <button
+            onClick={() => goToPage(page - 1)}
+            disabled={page <= 1}
+            className="border border-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            ← Poprzednia
+          </button>
+          <span className="text-sm text-gray-600">
+            Strona {page} z {totalPages} · {totalCount} ofert
+          </span>
+          <button
+            onClick={() => goToPage(page + 1)}
+            disabled={page >= totalPages}
+            className="border border-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Następna →
+          </button>
+        </nav>
+      )}
     </main>
   );
 }

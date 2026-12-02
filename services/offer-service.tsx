@@ -1,8 +1,8 @@
-import { JobOffer, OfferFilterRequest, CreateOfferRequest, UpdateOfferRequest } from "@/types/offer";
+import { JobOffer, OfferFilterRequest, CreateOfferRequest, UpdateOfferRequest, PagedResult } from "@/types/offer";
 import { apiFetch } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
 
-export async function fetchJobOffers(filters?: OfferFilterRequest): Promise<JobOffer[]> {
+export async function fetchJobOffers(filters?: OfferFilterRequest): Promise<PagedResult<JobOffer>> {
     const queryParams = new URLSearchParams();
 
     if (filters?.searchTerm) queryParams.append("searchTerm", filters.searchTerm);
@@ -10,7 +10,8 @@ export async function fetchJobOffers(filters?: OfferFilterRequest): Promise<JobO
     if (filters?.experience !== undefined) queryParams.append("experience", filters.experience.toString());
     if (filters?.minSalary !== undefined) queryParams.append("minSalary", filters.minSalary.toString());
     if (filters?.maxSalary !== undefined) queryParams.append("maxSalary", filters.maxSalary.toString());
-    if (filters?.limit !== undefined) queryParams.append("limit", filters.limit.toString());
+    if (filters?.page !== undefined) queryParams.append("page", filters.page.toString());
+    if (filters?.pageSize !== undefined) queryParams.append("pageSize", filters.pageSize.toString());
 
     const query = queryParams.toString();
     const response = await apiFetch(`/offer/offers${query ? `?${query}` : ""}`, { auth: false });
@@ -46,7 +47,9 @@ export async function fetchMyOffers(): Promise<JobOffer[]> {
     throw await readApiError(response, "Nie udało się pobrać ofert.");
   }
 
-  return response.json();
+  // Akceptuje zarówno tablicę, jak i wynik stronicowany ({ items, ... }).
+  const data: JobOffer[] | PagedResult<JobOffer> = await response.json();
+  return Array.isArray(data) ? data : data.items;
 }
 
 export async function DeleteOffer(id: string): Promise<void> {
