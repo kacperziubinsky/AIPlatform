@@ -1,36 +1,18 @@
+import { apiFetch } from "@/lib/api-client";
+import { readApiError } from "@/lib/api-error";
 import { parseUserCV, UserCV } from "@/types/cv";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
 export async function uploadUserCV(file: File): Promise<UserCV | null> {
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-
-  if (!token) {
-    throw new Error("Brak tokena uwierzytelniającego");
-  }
-
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${API_URL}/user/api/users/me/cvs`, {
+  const response = await apiFetch("/user/api/users/me/cvs", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
     body: formData,
-    cache: "no-store",
   });
 
-  if (response.status === 401) {
-    localStorage.removeItem("accessToken");
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
-    }
-    throw new Error("Sesja wygasła. Zaloguj się ponownie.");
-  }
-
   if (!response.ok) {
-    throw new Error("Failed to upload user CV");
+    throw await readApiError(response, "Nie udało się przesłać CV.");
   }
 
   if (response.status === 204) {
@@ -46,28 +28,10 @@ export async function uploadUserCV(file: File): Promise<UserCV | null> {
 }
 
 export async function fetchUserCV(): Promise<UserCV[]> {
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-
-  if (!token) {
-    throw new Error("Brak tokena uwierzytelniającego");
-  }
-
-  const response = await fetch(`${API_URL}/user/api/users/me/cvs`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    cache: "no-store",
-  });
-
-  if (response.status === 401) {
-    localStorage.removeItem("accessToken");
-    window.location.href = "/login";
-    throw new Error("Sesja wygasła. Zaloguj się ponownie.");
-  }
+  const response = await apiFetch("/user/api/users/me/cvs");
 
   if (!response.ok) {
-    throw new Error("Failed to fetch user CVs");
+    throw await readApiError(response, "Nie udało się pobrać listy CV.");
   }
 
   const text = await response.text();
@@ -80,30 +44,13 @@ export async function fetchUserCV(): Promise<UserCV[]> {
 }
 
 export async function deleteUserCV(id: string): Promise<void> {
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-
-  if (!token) {
-    throw new Error("Brak tokena uwierzytelniającego");
-  }
-
-  const response = await fetch(`${API_URL}/user/api/users/me/cvs/${id}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (response.status === 401) {
-    localStorage.removeItem("accessToken");
-    window.location.href = "/login";
-    throw new Error("Sesja wygasła. Zaloguj się ponownie.");
-  }
+  const response = await apiFetch(`/user/api/users/me/cvs/${id}`, { method: "DELETE" });
 
   if (response.status === 404) {
     throw new Error("CV nie zostało znalezione.");
   }
 
   if (!response.ok) {
-    throw new Error("Nie udało się usunąć CV.");
+    throw await readApiError(response, "Nie udało się usunąć CV.");
   }
 }

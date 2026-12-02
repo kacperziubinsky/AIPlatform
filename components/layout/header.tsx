@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getTokenInfo } from "@/lib/auth-token";
+import { clearToken, getToken, getTokenInfo, onSessionChange } from "@/lib/auth-token";
 
 export default function Header() {
   const router = useRouter();
@@ -12,21 +12,22 @@ export default function Header() {
 
   useEffect(() => {
     const checkAuth = () => {
-      const token = localStorage.getItem("accessToken");
-      setIsAuthenticated(!!token);
+      setIsAuthenticated(getToken() !== null);
       setIsRecruiter(getTokenInfo().role?.toLowerCase() === "recruiter");
     };
 
     checkAuth();
 
-    window.addEventListener("storage", checkAuth);
-    return () => window.removeEventListener("storage", checkAuth);
+    const unsubscribe = onSessionChange(checkAuth);
+    const timer = setInterval(checkAuth, 30000);
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+    };
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("accessToken");
-    setIsAuthenticated(false);
-    setIsRecruiter(false);
+    clearToken();
     router.push("/login");
     router.refresh();
   };

@@ -73,13 +73,6 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
     e.preventDefault();
     setError(null);
 
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      setError("Brak sesji. Zaloguj się ponownie.");
-      router.push("/login");
-      return;
-    }
-
     if (new Date(endDate) < new Date(startDate)) {
       setError("Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.");
       return;
@@ -108,9 +101,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
       };
 
       if (isEdit) {
-        await UpdateOffer(initialOffer.id, payload, token);
+        await UpdateOffer(initialOffer.id, payload);
       } else {
-        await CreateOffer(payload, token);
+        await CreateOffer(payload);
       }
 
       router.push(redirectTo ?? (isEdit ? "/recruitment" : "/offers"));

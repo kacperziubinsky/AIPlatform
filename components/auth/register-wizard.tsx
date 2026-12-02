@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RegisterUserStep2, RegisterUserStep1 } from "@/services/auth-service";
 import { LoginUser } from "@/services/auth-service";
+import { setToken } from "@/lib/auth-token";
 import { Experience, EXPERIENCE_OPTIONS } from "@/types/offer";
 
 type Role = "Applicant" | "Recruiter";
@@ -40,7 +41,7 @@ export default function RegisterWizard() {
       });
 
       const authData = await LoginUser({ email, password });
-      localStorage.setItem("accessToken", authData.token);
+      setToken(authData.token);
 
       setStep(2);
     } catch (err) {
@@ -54,14 +55,6 @@ export default function RegisterWizard() {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      setError("Brak sesji. Zaloguj się ponownie.");
-      setIsLoading(false);
-      router.push("/login");
-      return;
-    }
 
     const stackArray = isRecruiter
       ? []
@@ -79,8 +72,7 @@ export default function RegisterWizard() {
           city,
           stack: stackArray,
           experience: Number(experience) as Experience,
-        },
-        token
+        }
       );
 
       router.push("/offers");

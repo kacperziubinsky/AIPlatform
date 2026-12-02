@@ -5,6 +5,7 @@ export interface UserCV {
   filename: string;
   uploadDate: string;
   parseStatus: CvParseStatus | string;
+  parseError: string | null;
 }
 
 export function parseUserCV(data: Record<string, unknown>): UserCV {
@@ -13,5 +14,6 @@ export function parseUserCV(data: Record<string, unknown>): UserCV {
     filename: String(data.fileName ?? ""),
     uploadDate: String(data.uploadedAt ?? ""),
     parseStatus: String(data.parseStatus ?? ""),
+    parseError: typeof data.parseError === "string" ? data.parseError : null,
   };
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DeleteOffer, fetchMyOffers } from "@/services/offer-service";
 import { JobOffer } from "@/types/offer";
 
@@ -16,38 +15,25 @@ function isExpired(offer: JobOffer) {
 }
 
 export default function RecruitmentPage() {
-  const router = useRouter();
   const [offers, setOffers] = useState<JobOffer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-
-    fetchMyOffers(token)
+    fetchMyOffers()
       .then(setOffers)
       .catch((err) => setError(err instanceof Error ? err.message : "Nie udało się pobrać ofert."))
       .finally(() => setIsLoading(false));
-  }, [router]);
+  }, []);
 
   const handleDelete = async (offer: JobOffer) => {
     if (!confirm(`Czy na pewno chcesz usunąć ofertę „${offer.title}”?`)) return;
 
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-
     setDeletingId(offer.id);
     setError(null);
     try {
-      await DeleteOffer(offer.id, token);
+      await DeleteOffer(offer.id);
       setOffers((prev) => prev.filter((o) => o.id !== offer.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nie udało się usunąć oferty.");

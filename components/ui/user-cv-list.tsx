@@ -41,6 +41,9 @@ export default function UserCvList({ cvList, onDelete }: UserCvListProps) {
                 <p className="text-xs text-gray-400">
                   Dodano: {new Date(cv.uploadDate).toLocaleDateString("pl-PL")}
                 </p>
+                {cv.parseStatus === "Failed" && cv.parseError && (
+                  <p className="text-xs text-red-600 mt-0.5">{cv.parseError}</p>
+                )}
               </div>
             </div>
 

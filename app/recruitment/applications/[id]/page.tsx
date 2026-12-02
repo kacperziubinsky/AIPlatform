@@ -10,13 +10,16 @@ import {
 } from "@/services/application-service";
 import { fetchJobOfferById } from "@/services/offer-service";
 import {
+  AI_STATUS_LABELS,
   allowedNextStatuses,
+  isAiInProgress,
   ApplicationStatus,
   MatchLevel,
   RecruiterApplication,
   STATUS_LABELS,
 } from "@/types/applications";
 import { JobOffer } from "@/types/offer";
+import CandidateCard from "@/components/recruitment/candidate-card";
 
 interface ApplicationPageProps {
   params: Promise<{ id: string }>;
@@ -102,7 +105,13 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
   const backHref = application ? `/recruitment/offers/${application.offerId}/applications` : "/recruitment";
   const status = application ? STATUS_LABELS[application.status] : null;
   const nextOptions = application ? allowedNextStatuses(application.status) : [];
-  const aiInProgress = application?.aiStatus === "Pending" || application?.aiStatus === "Processing";
+  const aiInProgress = application ? isAiInProgress(application.aiStatus) : false;
+
+  useEffect(() => {
+    if (!aiInProgress) return;
+    const timer = setInterval(() => reload().catch(() => {}), 5000);
+    return () => clearInterval(timer);
+  }, [aiInProgress, reload]);
 
   return (
     <main className="container mx-auto px-4 py-8 max-w-3xl">
@@ -143,13 +152,16 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
               <div>
                 <dt className="text-gray-500">Wynik AI</dt>
                 <dd className="font-medium text-gray-900">
-                  {application.aiScore !== null ? `${application.aiScore} / 100` : application.aiStatus}
+                  {application.aiScore !== null ? `${application.aiScore} / 100` : AI_STATUS_LABELS[application.aiStatus] ?? application.aiStatus}
                 </dd>
               </div>
             </dl>
 
             {application.aiError && (
-              <p className="text-sm text-red-600">Błąd oceny AI: {application.aiError}</p>
+              <p className={`text-sm ${aiInProgress ? "text-amber-700" : "text-red-600"}`}>
+                {aiInProgress ? "Ostatnia próba oceny AI nie powiodła się, ponawiam: " : "Błąd oceny AI: "}
+                {application.aiError}
+              </p>
             )}
 
             <div>
@@ -159,6 +171,8 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
               </p>
             </div>
           </article>
+
+          <CandidateCard applicationId={application.id} />
 
           {actionError && (
             <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">{actionError}</div>
@@ -241,6 +255,29 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
               </div>
             </form>
           </section>
+
+          {application.history?.length > 0 && (
+            <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Historia</h2>
+              <ol className="relative border-l border-gray-200 ml-2 space-y-4">
+                {[...application.history]
+                  .sort((a, b) => Date.parse(b.changedAt) - Date.parse(a.changedAt))
+                  .map((change, i) => (
+                    <li key={i} className="ml-4">
+                      <span className="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-lime-600 border-2 border-white" />
+                      <p className="text-sm text-gray-800">
+                        {change.fromStatus ? `${STATUS_LABELS[change.fromStatus]?.label ?? change.fromStatus} → ` : ""}
+                        <span className="font-semibold">{STATUS_LABELS[change.toStatus]?.label ?? change.toStatus}</span>
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {formatDate(change.changedAt)} · {change.changedByRole === "Applicant" ? "Kandydat" : "Rekruter"}
+                      </p>
+                      {change.note && <p className="text-sm text-gray-600 mt-1 whitespace-pre-line">{change.note}</p>}
+                    </li>
+                  ))}
+              </ol>
+            </section>
+          )}
 
           <section className="space-y-4">
             <h2 className="text-lg font-semibold text-gray-900">Oceny</h2>

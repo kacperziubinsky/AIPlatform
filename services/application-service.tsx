@@ -1,4 +1,5 @@
 import {
+  Candidate,
   ChangeStatusRequest,
   CreateApplication,
   CreatedApplication,
@@ -7,34 +8,11 @@ import {
   MyApplication,
   RecruiterApplication,
 } from "@/types/applications";
+import { apiFetch } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-const BASE = `${API_URL}/recruitment/api`;
-
-function getToken(): string {
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-  if (!token) {
-    throw new Error("Brak tokena uwierzytelniającego");
-  }
-  return token;
-}
-
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${getToken()}` };
-  if (init.body) headers["Content-Type"] = "application/json";
-
-  const response = await fetch(`${BASE}${path}`, {
-    cache: "no-store",
-    ...init,
-    headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
-  });
-
-  if (response.status === 401) {
-    localStorage.removeItem("accessToken");
-    window.location.href = "/login";
-    throw new Error("Sesja wygasła. Zaloguj się ponownie.");
-  }
+  const response = await apiFetch(`/recruitment/api${path}`, init);
 
   if (response.status === 403) {
     throw new Error("Brak uprawnień do tej operacji.");
@@ -68,7 +46,7 @@ export async function fetchApplications(): Promise<MyApplication[]> {
   const response = await request("/applications/me");
 
   if (!response.ok) {
-    throw new Error("Nie udało się pobrać aplikacji.");
+    throw await readApiError(response, "Nie udało się pobrać aplikacji.");
   }
 
   return response.json();
@@ -90,7 +68,7 @@ export async function fetchOfferApplications(offerId: string): Promise<Recruiter
   const response = await request(`/offers/${offerId}/applications`);
 
   if (!response.ok) {
-    throw new Error(`Nie udało się pobrać aplikacji (${response.status})`);
+    throw await readApiError(response, "Nie udało się pobrać aplikacji.");
   }
 
   return response.json();
@@ -104,7 +82,7 @@ export async function fetchApplicationById(id: string): Promise<RecruiterApplica
   }
 
   if (!response.ok) {
-    throw new Error(`Nie udało się pobrać aplikacji (${response.status})`);
+    throw await readApiError(response, "Nie udało się pobrać aplikacji.");
   }
 
   return response.json();
@@ -144,4 +122,37 @@ export async function addEvaluation(id: string, data: CreateEvaluationRequest): 
   }
 
   return response.json();
+}
+
+export async function fetchCandidate(id: string): Promise<Candidate> {
+  const response = await request(`/applications/${id}/candidate`);
+
+  if (!response.ok) {
+    throw await readApiError(response, "Nie udało się pobrać danych kandydata.");
+  }
+
+  return response.json();
+}
+
+export async function downloadApplicationCv(id: string, fallbackName: string): Promise<void> {
+  const response = await request(`/applications/${id}/cv/file`);
+
+  if (response.status === 404) {
+    throw new Error("Plik CV nie jest już dostępny.");
+  }
+
+  if (!response.ok) {
+    throw await readApiError(response, "Nie udało się pobrać pliku CV.");
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposition);
+  const fileName = match ? decodeURIComponent(match[1] ?? match[2]) : fallbackName;
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
 }

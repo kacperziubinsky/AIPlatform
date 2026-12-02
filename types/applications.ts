@@ -65,7 +65,51 @@ export interface RecruiterApplication {
   aiScore: number | null;
   aiError: string | null;
   evaluations: Evaluation[];
+  history: StatusChange[];
   createdAt: string;
+}
+
+export interface StatusChange {
+  fromStatus: ApplicationStatus | null;
+  toStatus: ApplicationStatus;
+  changedBy: string;
+  changedByRole: "Applicant" | "Recruiter";
+  note: string | null;
+  changedAt: string;
+}
+
+export interface CandidateProfile {
+  firstname: string | null;
+  lastname: string | null;
+  phone: string | null;
+  city: string | null;
+  stack: string[];
+  experience: number;
+}
+
+export interface ParsedCv {
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  location: string | null;
+  skills: string[];
+  workHistory: { title: string | null; company: string | null; start: string | null; end: string | null }[];
+  education: { degree: string | null; school: string | null; field: string | null }[];
+  languages: { name: string; level: string | null }[];
+}
+
+export interface Candidate {
+  applicantId: string;
+  profile: CandidateProfile | null;
+  cv: {
+    id: string;
+    fileName: string | null;
+    uploadedAt: string | null;
+    parseStatus: string;
+    parseError: string | null;
+    data: ParsedCv | null;
+    isDeleted: boolean;
+  };
 }
 
 export interface ChangeStatusRequest {
@@ -87,6 +131,18 @@ export const STATUS_LABELS: Record<ApplicationStatus, { label: string; className
   Rejected: { label: "Odrzucona", className: "bg-red-100 text-red-800" },
   Withdrawn: { label: "Wycofana", className: "bg-gray-100 text-gray-600" },
 };
+
+export const AI_STATUS_LABELS: Record<AiEvaluationStatus, string> = {
+  Pending: "Oczekuje na ocenę",
+  Processing: "Ocenianie...",
+  AwaitingAnswers: "Czeka na odpowiedzi",
+  Completed: "Oceniono",
+  Failed: "Błąd oceny",
+};
+
+export function isAiInProgress(status: AiEvaluationStatus) {
+  return status === "Pending" || status === "Processing";
+}
 
 export const FINAL_STATUSES: ApplicationStatus[] = ["Hired", "Rejected", "Withdrawn"];
 

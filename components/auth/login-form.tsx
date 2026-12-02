@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoginUser } from "@/services/auth-service";
+import { setToken } from "@/lib/auth-token";
 
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") || "/offers";
+  const requested = searchParams.get("redirectTo");
+  const redirectTo = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : "/offers";
+  const expired = searchParams.get("expired") === "1";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +25,7 @@ export default function LoginForm() {
     try {
       const data = await LoginUser({ email, password });
       
-      localStorage.setItem("accessToken", data.token);
+      setToken(data.token);
 
       router.push(redirectTo);
       router.refresh();
@@ -35,6 +38,12 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 w-full max-w-sm">
+      {expired && !error && (
+        <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg">
+          Sesja wygasła. Zaloguj się ponownie.
+        </div>
+      )}
+
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
           {error}

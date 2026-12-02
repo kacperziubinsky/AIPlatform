@@ -11,6 +11,8 @@ import { deleteUserCV, fetchUserCV } from "@/services/cv-service";
 import { UserCV } from "@/types/cv";
 import EditProfileModal from "@/components/modals/EditProfileModal";
 import { dictionaryLabel, EXPERIENCE_OPTIONS } from "@/types/offer";
+import { deleteAccount } from "@/services/auth-service";
+import { clearToken } from "@/lib/auth-token";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -20,6 +22,8 @@ export default function ProfilePage() {
   const [cvList, setCvList] = useState<UserCV[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [cvError, setCvError] = useState<string | null>(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
 
 
     const loadCvList = async () => {
@@ -42,7 +46,6 @@ export default function ProfilePage() {
       } catch (err) {
         console.error("Profile load error:", err);
         setError(err instanceof Error ? err.message : "Wystąpił błąd");
-        router.push("/login");
       } finally {
         setLoading(false);
       }
@@ -51,6 +54,28 @@ export default function ProfilePage() {
     loadProfile();
     loadCvList();
   }, [router]);
+
+  const cvInProgress = cvList.some((cv) => cv.parseStatus === "Pending" || cv.parseStatus === "Processing");
+
+  useEffect(() => {
+    if (!cvInProgress) return;
+    const timer = setInterval(loadCvList, 5000);
+    return () => clearInterval(timer);
+  }, [cvInProgress]);
+
+  const handleDeleteAccount = async () => {
+    if (!confirm("Czy na pewno chcesz trwale usunąć konto? Usuniemy też Twoje CV, aplikacje i oferty. Tej operacji nie można cofnąć.")) return;
+    setIsDeletingAccount(true);
+    setAccountError(null);
+    try {
+      await deleteAccount();
+      clearToken();
+      router.push("/offers");
+    } catch (err) {
+      setAccountError(err instanceof Error ? err.message : "Nie udało się usunąć konta.");
+      setIsDeletingAccount(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -67,7 +92,13 @@ export default function ProfilePage() {
   }
 
   if (error || !profile) {
-    return null; 
+    return (
+      <div className="container mx-auto py-10 px-4 max-w-3xl">
+        <div className="p-6 bg-red-50 border border-red-200 rounded-xl text-red-700">
+          {error ?? "Nie udało się pobrać profilu."}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -166,6 +197,21 @@ export default function ProfilePage() {
             />
           </div>
         </div>
+      </div>
+
+      <div className="mt-8 p-6 bg-white border border-red-200 rounded-2xl shadow-sm">
+        <h2 className="text-lg font-bold text-red-700">Usuń konto</h2>
+        <p className="text-sm text-gray-600 mt-1">
+          Trwale usuwa konto razem z CV, aplikacjami i ofertami. Tej operacji nie można cofnąć.
+        </p>
+        {accountError && <p className="text-sm text-red-600 mt-3">{accountError}</p>}
+        <button
+          onClick={handleDeleteAccount}
+          disabled={isDeletingAccount}
+          className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50"
+        >
+          {isDeletingAccount ? "Usuwanie..." : "Usuń konto"}
+        </button>
       </div>
     </div>
   );
