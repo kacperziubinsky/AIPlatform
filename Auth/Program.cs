@@ -54,8 +54,24 @@ builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(c =>
     {
         c.BaseAddress = new Uri(Url("Services:UserUrl"));
         c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
-    });
+    })
+    .AddStandardResilienceHandler();
 
+builder.Services.AddHttpClient(AccountDataClient.Recruitment, c =>
+    {
+        c.BaseAddress = new Uri(Url("Services:RecruitmentUrl"));
+        c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
+    })
+    .AddStandardResilienceHandler();
+
+builder.Services.AddHttpClient(AccountDataClient.Offer, c =>
+    {
+        c.BaseAddress = new Uri(Url("Services:OfferUrl"));
+        c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
+    })
+    .AddStandardResilienceHandler();
+
+builder.Services.AddScoped<IAccountDataClient, AccountDataClient>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();

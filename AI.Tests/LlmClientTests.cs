@@ -109,9 +109,23 @@ public class LlmClientTests
     }
 
     [Fact]
-    public async Task CompleteJson_ModelRejectsReasoning_Throws()
+    public async Task CompleteJson_ModelRejectsReasoning_RetriesWithoutIt()
     {
-        _http.Returns(TestData.LlmRaw("{\"error\": \"unknown param reasoning_effort\"}", HttpStatusCode.BadRequest));
+        _http.Returns(TestData.LlmRaw("{\"error\": \"unknown param reasoning_effort\"}", HttpStatusCode.BadRequest))
+             .Returns(TestData.LlmReply(new { full_name = "Jan" }));
+
+        var result = await TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("system", "input");
+
+        Assert.Equal("Jan", result!.FullName);
+        Assert.Equal(2, _http.RequestBodies.Count);
+        Assert.Contains("reasoning_effort", _http.RequestBodies[0]);
+        Assert.DoesNotContain("reasoning_effort", _http.RequestBodies[1]);
+    }
+
+    [Fact]
+    public async Task CompleteJson_OtherBadRequest_Throws()
+    {
+        _http.Returns(TestData.LlmRaw("{\"error\": \"context too long\"}", HttpStatusCode.BadRequest));
 
         await Assert.ThrowsAsync<HttpRequestException>(() =>
             TestData.LlmClient(_http).CompleteJsonAsync<ApplicantProfile>("system", "input"));

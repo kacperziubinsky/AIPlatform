@@ -9,6 +9,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
+builder.Services.AddSingleton<LlmReasoningSupport>();
 builder.Services.AddHttpClient<LlmClient>(c => c.Timeout = TimeSpan.FromMinutes(15));
 builder.Services.AddScoped<CvParser>();
 builder.Services.AddScoped<CandidateEvaluator>();

@@ -40,6 +40,35 @@ public class RecruitmentDatabaseTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task ParallelWorkers_ClaimEachApplicationExactlyOnce()
+    {
+        await using var db = await pg.CreateDbAsync<RecruitmentDbContext>(New);
+        var applicant = Guid.NewGuid();
+        var offer = new OfferDto { Id = Guid.NewGuid(), AuthorId = Guid.NewGuid(), Title = "Backend", EndDate = DateTime.UtcNow.AddDays(5) };
+        var offers = new Mock<IOfferServiceClient>();
+        offers.Setup(o => o.GetOfferAsync(offer.Id, It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync(offer);
+        var users = new Mock<IUserServiceClient>();
+        users.Setup(u => u.GetCvAsync(applicant, It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+             .ReturnsAsync(new CvDto { ParseStatus = "Completed" });
+        var created = await new ApplicationService(db, offers.Object, users.Object)
+            .CreateAsync(applicant, new CreateApplicationRequest { OfferId = offer.Id, CvId = Guid.NewGuid() });
+
+        var claims = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            await using var ctx = PostgresFixture.Reopen(db, New);
+            return await Recruitment.Workers.AiEvaluationWorker.TryClaimNextAsync(ctx, CancellationToken.None);
+        }));
+
+        var won = Assert.Single(claims, c => c is not null);
+        Assert.Equal(created!.Id, won!.Value.Application.Id);
+
+        await using var fresh = PostgresFixture.Reopen(db, New);
+        var stored = await fresh.Applications.SingleAsync();
+        Assert.Equal(AiEvaluationStatus.Processing, stored.AiStatus);
+        Assert.True(stored.AiNextAttemptAt > DateTime.UtcNow);
+    }
+
+    [Fact]
     public async Task StatusHistory_IsStoredAndReadBackInOrder()
     {
         await using var db = await pg.CreateDbAsync<RecruitmentDbContext>(New);

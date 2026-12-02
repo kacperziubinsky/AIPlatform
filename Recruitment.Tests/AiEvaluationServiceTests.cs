@@ -164,6 +164,25 @@ public class AiEvaluationServiceTests
     }
 
     [Fact]
+    public async Task Evaluate_RepeatedFailure_BacksOffExponentially()
+    {
+        await using var db = CreateDb();
+        var application = await TestData.SeedApplicationAsync(db);
+        application.AiAttempts = 2;
+        OfferReturns(TestData.Offer(requirements: [TestData.Requirement()]));
+        _ai.Setup(a => a.EvaluateAsync(It.IsAny<AiEvaluationRequest>(), It.IsAny<CancellationToken>()))
+           .ThrowsAsync(new HttpRequestException("down"));
+
+        var before = DateTime.UtcNow;
+        await CreateService(db).EvaluateAsync(application);
+
+        // 3rd failure → 30 s · 2² = 2 minutes.
+        Assert.Equal(3, application.AiAttempts);
+        Assert.InRange(application.AiNextAttemptAt!.Value, before + TimeSpan.FromMinutes(2),
+            DateTime.UtcNow + TimeSpan.FromMinutes(2));
+    }
+
+    [Fact]
     public async Task Evaluate_AiAnswerMissingRequirement_RetriesLater()
     {
         await using var db = CreateDb();

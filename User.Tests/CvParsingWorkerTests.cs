@@ -56,9 +56,19 @@ public class CvParsingWorkerTests
 
         Assert.Equal(CvParseStatus.Pending, cv.ParseStatus);
         Assert.Equal(2, cv.ParseAttempts);
-        Assert.InRange(cv.NextParseAttemptAt!.Value, before + CvParsingWorker.RetryDelay,
-            DateTime.UtcNow + CvParsingWorker.RetryDelay);
+        // 2nd failure → back-off doubles to 1 minute.
+        Assert.InRange(cv.NextParseAttemptAt!.Value, before + TimeSpan.FromMinutes(1),
+            DateTime.UtcNow + TimeSpan.FromMinutes(1));
     }
+
+    [Theory]
+    [InlineData(1, 30)]
+    [InlineData(2, 60)]
+    [InlineData(3, 120)]
+    [InlineData(4, 240)]
+    [InlineData(20, 1800)]
+    public void GetRetryDelay_DoublesAfterEachFailure_UpToCap(int failedAttempts, int expectedSeconds) =>
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), CvParsingWorker.GetRetryDelay(failedAttempts));
 
     [Fact]
     public async Task Parse_LastAttemptFails_MarksCvFailed()
@@ -96,5 +106,49 @@ public class CvParsingWorkerTests
 
         Assert.Equal(CvParseStatus.Failed, cv.ParseStatus);
         _parser.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Parse_ServiceStopping_DoesNotCountAsFailedAttempt()
+    {
+        var cv = Cv(attempts: 1);
+        using var cts = new CancellationTokenSource();
+        _parser.Setup(p => p.ParseAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+               .Returns(async () => { await cts.CancelAsync(); throw new TaskCanceledException(); });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            CvParsingWorker.ParseAsync(cv, _storage.Object, _parser.Object, NullLogger.Instance, cts.Token));
+
+        Assert.Equal(1, cv.ParseAttempts);
+        Assert.Null(cv.ParseError);
+    }
+
+    [Fact]
+    public void RecoverAbandoned_CountsAttemptAndRetries()
+    {
+        var cv = Cv(attempts: 1);
+
+        Assert.True(CvParsingWorker.RecoverAbandoned(cv, NullLogger.Instance));
+        Assert.Equal(2, cv.ParseAttempts);
+    }
+
+    [Fact]
+    public void RecoverAbandoned_LastAttempt_MarksCvFailed()
+    {
+        var cv = Cv(attempts: CvParsingWorker.MaxAttempts - 1);
+
+        Assert.False(CvParsingWorker.RecoverAbandoned(cv, NullLogger.Instance));
+        Assert.Equal(CvParseStatus.Failed, cv.ParseStatus);
+        Assert.Contains("interrupted", cv.ParseError);
+    }
+
+    [Fact]
+    public void RecoverAbandoned_DeletedCv_MarksCvFailed()
+    {
+        var cv = Cv();
+        cv.DeletedAt = DateTime.UtcNow;
+
+        Assert.False(CvParsingWorker.RecoverAbandoned(cv, NullLogger.Instance));
+        Assert.Equal(CvParseStatus.Failed, cv.ParseStatus);
     }
 }

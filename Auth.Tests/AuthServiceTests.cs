@@ -15,6 +15,7 @@ public class AuthServiceTests
     private readonly Mock<IJwtService> _jwt = new();
     private readonly Mock<IPasswordHasher<User>> _hasher = new();
     private readonly Mock<IUserServiceClient> _users = new();
+    private readonly Mock<IAccountDataClient> _accountData = new();
 
     public AuthServiceTests()
     {
@@ -30,7 +31,7 @@ public class AuthServiceTests
             .Options);
 
     private AuthService CreateService(AuthDbContext db) =>
-        new(db, _jwt.Object, _hasher.Object, _users.Object, NullLogger<AuthService>.Instance);
+        new(db, _jwt.Object, _hasher.Object, _users.Object, _accountData.Object, NullLogger<AuthService>.Instance);
 
     private void PasswordCheckReturns(PasswordVerificationResult result) =>
         _hasher.Setup(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -159,6 +160,21 @@ public class AuthServiceTests
         await CreateService(db).DeleteAccountAsync(user.Id);
 
         Assert.Equal(0, await db.Users.CountAsync());
+        _accountData.Verify(a => a.DeleteUserDataAsync(user.Id, It.IsAny<CancellationToken>()), Times.Once);
+        _users.Verify(u => u.DeleteUserAsync(user.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAccount_OtherServiceFails_KeepsTheAccount()
+    {
+        await using var db = CreateDb();
+        var user = await TestData.SeedUserAsync(db);
+        _accountData.Setup(a => a.DeleteUserDataAsync(user.Id, It.IsAny<CancellationToken>()))
+                    .ThrowsAsync(new HttpRequestException("down"));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateService(db).DeleteAccountAsync(user.Id));
+
+        Assert.Equal(1, await db.Users.CountAsync());
     }
 
     [Fact]

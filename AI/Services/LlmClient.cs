@@ -1,10 +1,16 @@
 using System.Diagnostics;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Applicant.Services;
 
 public sealed record LlmJsonSchema(string Name, JsonObject Schema);
+
+public sealed class LlmReasoningSupport
+{
+    public bool Unsupported { get; set; }
+}
 
 public class LlmClient
 {
@@ -17,6 +23,7 @@ public class LlmClient
     };
 
     private readonly HttpClient _client;
+    private readonly LlmReasoningSupport _reasoningSupport;
     private readonly string _api;
     private readonly string _url;
     private readonly string _reasoning;
@@ -24,9 +31,11 @@ public class LlmClient
     private readonly int? _maxOutputTokens;
     private readonly ILogger<LlmClient> _logger;
 
-    public LlmClient(HttpClient client, IConfiguration configuration, ILogger<LlmClient> logger)
+    public LlmClient(HttpClient client, IConfiguration configuration, ILogger<LlmClient> logger,
+        LlmReasoningSupport? reasoningSupport = null)
     {
         _client = client;
+        _reasoningSupport = reasoningSupport ?? new LlmReasoningSupport();
         _logger = logger;
         _api = (configuration["Llm:Api"] ?? OpenAiApi).Trim().ToLowerInvariant();
         _url = configuration["Llm:Url"] ?? (_api == NativeApi
@@ -71,9 +80,7 @@ public class LlmClient
 
     private async Task<string?> CompleteAsync(string systemPrompt, string input, LlmJsonSchema? schema, CancellationToken ct)
     {
-        var sendReasoning = !string.IsNullOrWhiteSpace(_reasoning);
-
-        using var response = await SendAsync(systemPrompt, input, schema, sendReasoning, ct);
+        using var response = await SendWithReasoningFallbackAsync(systemPrompt, input, schema, ct);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -84,6 +91,25 @@ public class LlmClient
         using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
 
         return _api == NativeApi ? ExtractNativeContent(doc) : ExtractOpenAiContent(doc);
+    }
+
+    private async Task<HttpResponseMessage> SendWithReasoningFallbackAsync(string systemPrompt, string input,
+        LlmJsonSchema? schema, CancellationToken ct)
+    {
+        var sendReasoning = !string.IsNullOrWhiteSpace(_reasoning) && !_reasoningSupport.Unsupported;
+        var response = await SendAsync(systemPrompt, input, schema, sendReasoning, ct);
+
+        if (!sendReasoning || response.StatusCode != HttpStatusCode.BadRequest)
+            return response;
+
+        var body = await response.Content.ReadAsStringAsync(ct);
+        if (!body.Contains("reasoning", StringComparison.OrdinalIgnoreCase))
+            return response;
+
+        _logger.LogWarning("LLM {Model} does not support reasoning; sending requests without it", Model);
+        _reasoningSupport.Unsupported = true;
+        response.Dispose();
+        return await SendAsync(systemPrompt, input, schema, false, ct);
     }
 
     private Task<HttpResponseMessage> SendAsync(string systemPrompt, string input, LlmJsonSchema? schema,

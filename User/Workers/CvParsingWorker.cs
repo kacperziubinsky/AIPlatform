@@ -9,8 +9,18 @@ namespace User.Workers;
 public class CvParsingWorker(IServiceScopeFactory scopeFactory, ILogger<CvParsingWorker> logger) : BackgroundService
 {
     public const int MaxAttempts = 5;
-    public static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(30);
+
+    public static TimeSpan GetRetryDelay(int failedAttempts)
+    {
+        var exponent = Math.Clamp(failedAttempts - 1, 0, 30);
+        var delay = BaseRetryDelay * Math.Pow(2, exponent);
+        return delay < MaxRetryDelay ? delay : MaxRetryDelay;
+    }
     private const int MaxErrorLength = 1000;
+
+    public static readonly TimeSpan ProcessingTimeout = TimeSpan.FromMinutes(15);
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
@@ -24,7 +34,7 @@ public class CvParsingWorker(IServiceScopeFactory scopeFactory, ILogger<CvParsin
                 {
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "CV parsing loop failed");
             }
@@ -40,23 +50,67 @@ public class CvParsingWorker(IServiceScopeFactory scopeFactory, ILogger<CvParsin
         var storage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
         var parser = scope.ServiceProvider.GetRequiredService<ICvParserClient>();
 
-        var now = DateTime.UtcNow;
-        var cv = await db.CVs
-            .Where(c => c.ParseStatus == CvParseStatus.Pending
-                        && c.DeletedAt == null
-                        && (c.NextParseAttemptAt == null || c.NextParseAttemptAt <= now))
-            .OrderBy(c => c.UploadedAt)
-            .FirstOrDefaultAsync(ct);
-
-        if (cv is null)
+        var claim = await TryClaimNextAsync(db, ct);
+        if (claim is null)
             return false;
 
-        cv.ParseStatus = CvParseStatus.Processing;
-        await db.SaveChangesAsync(ct);
+        var (cv, abandoned) = claim.Value;
+        if (abandoned && !RecoverAbandoned(cv, logger))
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
 
-        await ParseAsync(cv, storage, parser, logger, ct);
+        try
+        {
+            await ParseAsync(cv, storage, parser, logger, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            cv.ParseStatus = CvParseStatus.Pending;
+            cv.NextParseAttemptAt = null;
+            await db.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
+
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    public static async Task<(CV Cv, bool Abandoned)?> TryClaimNextAsync(UserDbContext db, CancellationToken ct)
+    {
+        while (true)
+        {
+            var now = DateTime.UtcNow;
+            var candidate = await db.CVs
+                .AsNoTracking()
+                .Where(c => (c.ParseStatus == CvParseStatus.Pending
+                             && c.DeletedAt == null
+                             && (c.NextParseAttemptAt == null || c.NextParseAttemptAt <= now))
+                            || (c.ParseStatus == CvParseStatus.Processing
+                                && (c.NextParseAttemptAt == null || c.NextParseAttemptAt <= now)))
+                .OrderBy(c => c.UploadedAt)
+                .Select(c => new { c.Id, c.ParseStatus, c.NextParseAttemptAt })
+                .FirstOrDefaultAsync(ct);
+
+            if (candidate is null)
+                return null;
+
+            var leaseUntil = now + ProcessingTimeout;
+            var claimed = await db.CVs
+                .Where(c => c.Id == candidate.Id
+                            && c.ParseStatus == candidate.ParseStatus
+                            && c.NextParseAttemptAt == candidate.NextParseAttemptAt)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.ParseStatus, CvParseStatus.Processing)
+                    .SetProperty(c => c.NextParseAttemptAt, leaseUntil), ct);
+
+            if (claimed == 0)
+                continue;
+
+            var cv = await db.CVs.FirstAsync(c => c.Id == candidate.Id, ct);
+            return (cv, candidate.ParseStatus == CvParseStatus.Processing);
+        }
     }
 
     public static async Task ParseAsync(CV cv, IFileStorage storage, ICvParserClient parser, ILogger logger, CancellationToken ct)
@@ -82,7 +136,7 @@ public class CvParsingWorker(IServiceScopeFactory scopeFactory, ILogger<CvParsin
             logger.LogWarning("CV {CvId} was rejected: {Error}", cv.Id, ex.Message);
             Fail(cv, ex.Message);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             cv.ParseAttempts++;
             logger.LogWarning(ex, "Parsing CV {CvId} failed (attempt {Attempt}/{MaxAttempts})",
@@ -97,9 +151,30 @@ public class CvParsingWorker(IServiceScopeFactory scopeFactory, ILogger<CvParsin
             {
                 cv.ParseStatus = CvParseStatus.Pending;
                 cv.ParseError = Truncate(ex.Message);
-                cv.NextParseAttemptAt = DateTime.UtcNow + RetryDelay;
+                cv.NextParseAttemptAt = DateTime.UtcNow + GetRetryDelay(cv.ParseAttempts);
             }
         }
+    }
+
+    public static bool RecoverAbandoned(CV cv, ILogger logger)
+    {
+        cv.ParseAttempts++;
+        logger.LogWarning("CV {CvId} was left in Processing; recovering (attempt {Attempt}/{MaxAttempts})",
+            cv.Id, cv.ParseAttempts, MaxAttempts);
+
+        if (cv.DeletedAt != null)
+        {
+            Fail(cv, "CV was deleted before it could be parsed.");
+            return false;
+        }
+
+        if (cv.ParseAttempts >= MaxAttempts)
+        {
+            Fail(cv, $"Parsing was interrupted {MaxAttempts} times.");
+            return false;
+        }
+
+        return true;
     }
 
     private static void Fail(CV cv, string error)

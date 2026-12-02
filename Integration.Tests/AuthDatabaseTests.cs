@@ -58,7 +58,7 @@ public class AuthDatabaseTests(PostgresFixture pg)
     {
         var jwt = new Mock<IJwtService>();
         jwt.Setup(j => j.GenerateToken(It.IsAny<AuthUser>())).Returns(("token", DateTime.UtcNow.AddHours(1)));
-        return new AuthService(db, jwt.Object, new PasswordHasher<AuthUser>(), Mock.Of<IUserServiceClient>(),
+        return new AuthService(db, jwt.Object, new PasswordHasher<AuthUser>(), Mock.Of<IUserServiceClient>(), Mock.Of<IAccountDataClient>(),
             NullLogger<AuthService>.Instance);
     }
 }

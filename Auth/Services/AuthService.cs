@@ -15,6 +15,7 @@ public class AuthService : IAuthService
     private readonly IJwtService _jwtService;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IUserServiceClient _userServiceClient;
+    private readonly IAccountDataClient _accountDataClient;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -22,12 +23,14 @@ public class AuthService : IAuthService
         IJwtService jwtService,
         IPasswordHasher<User> passwordHasher,
         IUserServiceClient userServiceClient,
+        IAccountDataClient accountDataClient,
         ILogger<AuthService> logger)
     {
         _context = context;
         _jwtService = jwtService;
         _passwordHasher = passwordHasher;
         _userServiceClient = userServiceClient;
+        _accountDataClient = accountDataClient;
         _logger = logger;
     }
 
@@ -93,6 +96,9 @@ public class AuthService : IAuthService
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
                    ?? throw new KeyNotFoundException("Account not found.");
+
+        await _accountDataClient.DeleteUserDataAsync(userId, ct);
+        await _userServiceClient.DeleteUserAsync(userId, ct);
 
         _context.Users.Remove(user);
         await _context.SaveChangesAsync(ct);

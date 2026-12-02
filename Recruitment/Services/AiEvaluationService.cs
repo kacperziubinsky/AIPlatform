@@ -7,12 +7,20 @@ namespace Recruitment.Services;
 
 public class AiEvaluationService : IAiEvaluationService
 {
-    private const int MaxAttempts = 5;
+    public const int MaxAttempts = 5;
     private const int MaxSummaryLength = 2000;
     private const int MaxErrorLength = 1000;
 
     private static readonly TimeSpan CvNotReadyDelay = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(30);
+
+    public static TimeSpan GetRetryDelay(int failedAttempts)
+    {
+        var exponent = Math.Clamp(failedAttempts - 1, 0, 30);
+        var delay = BaseRetryDelay * Math.Pow(2, exponent);
+        return delay < MaxRetryDelay ? delay : MaxRetryDelay;
+    }
 
     private readonly RecruitmentDbContext _context;
     private readonly IOfferServiceClient _offers;
@@ -40,7 +48,7 @@ public class AiEvaluationService : IAiEvaluationService
         {
             await RunAsync(application, ct);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             application.AiAttempts++;
             _logger.LogWarning(ex, "AI evaluation of application {ApplicationId} failed (attempt {Attempt}/{MaxAttempts})",
@@ -49,7 +57,7 @@ public class AiEvaluationService : IAiEvaluationService
             if (application.AiAttempts >= MaxAttempts)
                 Fail(application, $"Evaluation failed after {MaxAttempts} attempts: {ex.Message}");
             else
-                Postpone(application, RetryDelay);
+                Postpone(application, GetRetryDelay(application.AiAttempts));
         }
 
         application.UpdatedAt = DateTime.UtcNow;

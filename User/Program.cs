@@ -54,14 +54,24 @@ var internalApiKey = builder.Configuration["InternalApiKey"]
 builder.Services.AddHttpClient<ICvParserClient, CvParserClient>(c =>
     {
         c.BaseAddress = new Uri(aiServiceUrl);
-        c.Timeout = TimeSpan.FromMinutes(10);
+        c.Timeout = Timeout.InfiniteTimeSpan;
+    })
+    .AddStandardResilienceHandler(o =>
+    {
+        o.Retry.ShouldHandle = _ => ValueTask.FromResult(false);
+        o.AttemptTimeout.Timeout = TimeSpan.FromMinutes(10);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(11);
+        o.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(20);
+        o.CircuitBreaker.MinimumThroughput = 3;
+        o.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
     });
 
 builder.Services.AddHttpClient<IRecruitmentServiceClient, RecruitmentServiceClient>(c =>
     {
         c.BaseAddress = new Uri(recruitmentServiceUrl);
         c.DefaultRequestHeaders.Add("X-Api-Key", internalApiKey);
-    });
+    })
+    .AddStandardResilienceHandler();
 
 builder.Services.AddHostedService<CvParsingWorker>();
 
