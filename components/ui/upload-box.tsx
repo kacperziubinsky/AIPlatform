@@ -13,6 +13,7 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [aiConsent, setAiConsent] = useState(false);
 
   const handleUpload = async (selectedFile: File) => {
     setFile(selectedFile);
@@ -20,7 +21,7 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
     setError(null);
 
     try {
-      const uploadedCv = await uploadUserCV(selectedFile);
+      const uploadedCv = await uploadUserCV(selectedFile, aiConsent);
       if (onSuccess) {
         onSuccess(uploadedCv);
       }
@@ -59,6 +60,20 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
 
   return (
     <div className="w-full">
+      <label className="flex items-start gap-2 mb-3 text-sm text-gray-700 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={aiConsent}
+          onChange={(e) => setAiConsent(e.target.checked)}
+          disabled={isUploading}
+          className="mt-0.5 h-4 w-4 accent-lime-600"
+        />
+        <span>
+          Wyrażam zgodę na analizę mojego CV przez AI (wyodrębnienie umiejętności i doświadczenia).
+          <span className="block text-xs text-gray-500">Zaznacz przed wybraniem pliku.</span>
+        </span>
+      </label>
+
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}

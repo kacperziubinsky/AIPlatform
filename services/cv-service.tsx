@@ -2,9 +2,10 @@ import { apiFetch } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
 import { parseUserCV, UserCV } from "@/types/cv";
 
-export async function uploadUserCV(file: File): Promise<UserCV | null> {
+export async function uploadUserCV(file: File, aiConsent = false): Promise<UserCV | null> {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("aiConsent", aiConsent ? "true" : "false");
 
   const response = await apiFetch("/user/api/users/me/cvs", {
     method: "POST",
