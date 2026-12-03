@@ -78,7 +78,7 @@ services:
       context: .
       dockerfile: AI/Dockerfile
     environment:
-      Llm__Url: "http://host.docker.internal:1234/v1/chat/completions"
+      Llm__Url: "http://100.64.64.19:1234/v1/chat/completions"
       Llm__Model: ${LLM_MODEL}
     extra_hosts:
       - "host.docker.internal:host-gateway"
