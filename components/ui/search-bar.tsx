@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface SearchBarProps {
@@ -10,6 +10,7 @@ interface SearchBarProps {
 export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
   const [query, setQuery] = useState(initialQuery);
   const router = useRouter();
+  const inputId = useId();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,11 +31,13 @@ export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
   return (
     <div className="w-full max-w-md mt-4">
       <form
+        role="search"
+        aria-label="Wyszukiwanie ofert"
         onSubmit={handleSearch}
         className="group relative flex items-center border border-gray-300 rounded-lg p-1.5 bg-white transition-all duration-300 focus-within:border-lime-600 focus-within:ring-2 focus-within:ring-lime-600/30 hover:border-gray-400"
       >
-        <div className="pl-2 pr-1 text-gray-400 group-focus-within:text-lime-700">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="pl-2 pr-1 text-gray-500 group-focus-within:text-lime-700">
+          <svg aria-hidden="true" focusable="false" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -44,8 +47,12 @@ export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
           </svg>
         </div>
 
+        <label htmlFor={inputId} className="sr-only">
+          Szukaj ofert pracy
+        </label>
         <input
-          type="text"
+          id={inputId}
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Szukaj stanowiska, technologii lub firmy..."
@@ -56,10 +63,10 @@ export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
           <button
             type="button"
             onClick={handleClear}
-            className="mr-2 text-gray-400 hover:text-gray-600 transition-all hover:scale-110 active:scale-95"
-            aria-label="Wyszczyść"
+            className="mr-2 text-gray-600 hover:text-gray-900 transition-all hover:scale-110 active:scale-95"
+            aria-label="Wyczyść wyszukiwanie"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" focusable="false" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>

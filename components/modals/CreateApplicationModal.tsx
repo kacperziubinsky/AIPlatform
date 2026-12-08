@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Modal from "@/components/ui/modal";
 import { createApplication } from "@/services/application-service";
 import { fetchUserCV } from "@/services/cv-service";
@@ -25,6 +25,7 @@ export default function CreateApplicationModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const id = useId();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,10 +60,13 @@ export default function CreateApplicationModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Aplikuj na ofertę">
       {success ? (
-        <div className="text-center py-4">
-          <p className="text-lg font-semibold text-lime-700">Aplikacja wysłana! ✓</p>
-          <p className="text-sm text-gray-500 mt-1">Powodzenia w rekrutacji.</p>
+        <div role="status" className="text-center py-4">
+          <p className="text-lg font-semibold text-lime-700">
+            Aplikacja wysłana!<span aria-hidden="true"> ✓</span>
+          </p>
+          <p className="text-sm text-gray-600 mt-1">Powodzenia w rekrutacji.</p>
           <button
+            type="button"
             onClick={onClose}
             className="mt-4 px-4 py-2 text-sm font-medium text-white bg-lime-700 hover:bg-lime-800 rounded-lg"
           >
@@ -76,18 +80,18 @@ export default function CreateApplicationModal({
           </p>
 
           {error && (
-            <div className="bg-red-50 text-red-600 text-xs p-3 rounded-lg border border-red-200">
+            <div role="alert" className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-200">
               {error}
             </div>
           )}
 
           {cvList.length === 0 ? (
-            <p className="text-sm text-gray-400 italic">
+            <p className="text-sm text-gray-600 italic">
               Nie masz jeszcze żadnego CV. Dodaj je najpierw w swoim profilu.
             </p>
           ) : (
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">Wybierz CV</label>
+            <fieldset>
+              <legend className="block text-xs font-semibold text-gray-700 mb-2">Wybierz CV</legend>
               <div className="space-y-2">
                 {cvList.map((cv) => (
                   <label
@@ -110,14 +114,16 @@ export default function CreateApplicationModal({
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Wiadomość do rekrutera <span className="font-normal text-gray-400">(opcjonalnie)</span>
+            <label htmlFor={`${id}-message`} className="block text-xs font-semibold text-gray-700 mb-1">
+                Wiadomość do rekrutera <span className="font-normal text-gray-600">(opcjonalnie)</span>
             </label>
             <textarea
+                id={`${id}-message`}
+                aria-describedby={`${id}-message-count`}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 maxLength={1000}
@@ -125,7 +131,10 @@ export default function CreateApplicationModal({
                 placeholder="Napisz kilka słów o sobie i dlaczego ta oferta Cię interesuje..."
                 className="w-full px-3 py-2 border rounded-lg text-sm text-gray-800 resize-none focus:outline-none focus:ring-2 focus:ring-lime-600 border-gray-300"
             />
-            <p className="text-xs text-gray-400 text-right mt-1">{message.length}/1000</p>
+            <p id={`${id}-message-count`} className="text-xs text-gray-600 text-right mt-1">
+              <span className="sr-only">Wykorzystano znaków: </span>
+              {message.length}/1000
+            </p>
             </div>
 
           <div className="border-t pt-4 flex justify-end gap-3">

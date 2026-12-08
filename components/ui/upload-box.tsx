@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { uploadUserCV } from "@/services/cv-service";
 import { UserCV } from "@/types/cv";
 
@@ -14,6 +14,7 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
+  const id = useId();
 
   const handleUpload = async (selectedFile: File) => {
     setFile(selectedFile);
@@ -70,7 +71,7 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
         />
         <span>
           Wyrażam zgodę na analizę mojego CV przez AI (wyodrębnienie umiejętności i doświadczenia).
-          <span className="block text-xs text-gray-500">Zaznacz przed wybraniem pliku.</span>
+          <span className="block text-xs text-gray-600">Zaznacz przed wybraniem pliku.</span>
         </span>
       </label>
 
@@ -87,24 +88,29 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
         }`}
       >
         <input
+          id={`${id}-file`}
           type="file"
           accept=".pdf,.docx"
+          aria-label="Wybierz plik CV (PDF lub DOCX)"
+          aria-describedby={`${id}-formats`}
           onChange={handleFileChange}
           disabled={isUploading}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
         />
 
         {isUploading ? (
-          <div className="flex flex-col items-center space-y-2 text-lime-700">
-            <svg className="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
+          <div className="flex flex-col items-center space-y-2 text-lime-700" aria-hidden="true">
+            <svg aria-hidden="true" focusable="false" className="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
             <span className="text-sm font-medium">Wysyłanie CV na serwer...</span>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center">
+          <div aria-hidden="true" className="flex flex-col items-center justify-center">
             <svg
+              aria-hidden="true"
+              focusable="false"
               className={`w-8 h-8 mb-2 transition-colors ${
                 isDragging ? "text-lime-700" : "text-gray-400"
               }`}
@@ -122,20 +128,27 @@ export default function UploadBox({ onSuccess }: UploadBoxProps) {
             <p className="text-gray-700 text-sm font-medium">
               Przeciągnij i upuść plik CV lub <span className="text-lime-700 underline">kliknij, aby wybrać</span>
             </p>
-            <p className="text-gray-400 text-xs mt-1">Obsługiwane formaty: PDF, DOC, DOCX</p>
+            <p className="text-gray-600 text-xs mt-1">Obsługiwane formaty: PDF, DOCX</p>
           </div>
         )}
       </div>
 
-      {file && !error && !isUploading && (
-        <p className="text-xs text-lime-700 mt-2 font-medium">
-          ✓ Przesłano plik: {file.name}
-        </p>
-      )}
+      <p id={`${id}-formats`} className="sr-only">
+        Obsługiwane formaty: PDF, DOCX.
+      </p>
+
+      <div role="status" aria-live="polite">
+        {isUploading && <p className="sr-only">Wysyłanie CV na serwer...</p>}
+        {file && !error && !isUploading && (
+          <p className="text-xs text-lime-700 mt-2 font-medium">
+            <span aria-hidden="true">✓ </span>Przesłano plik: {file.name}
+          </p>
+        )}
+      </div>
 
       {error && (
-        <p className="text-xs text-red-500 mt-2 font-medium">
-          ✕ {error}
+        <p role="alert" className="text-xs text-red-700 mt-2 font-medium">
+          <span aria-hidden="true">✕ </span>Błąd: {error}
         </p>
       )}
     </div>

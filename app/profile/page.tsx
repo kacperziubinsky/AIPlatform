@@ -80,8 +80,8 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="container mx-auto py-12 px-4 flex justify-center items-center min-h-[50vh]">
-        <div className="flex items-center space-x-3 text-lime-700">
-          <svg className="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24">
+        <div role="status" className="flex items-center space-x-3 text-lime-700">
+          <svg aria-hidden="true" focusable="false" className="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
           </svg>
@@ -94,7 +94,7 @@ export default function ProfilePage() {
   if (error || !profile) {
     return (
       <div className="container mx-auto py-10 px-4 max-w-3xl">
-        <div className="p-6 bg-red-50 border border-red-200 rounded-xl text-red-700">
+        <div role="alert" className="p-6 bg-red-50 border border-red-200 rounded-xl text-red-700">
           {error ?? "Nie udało się pobrać profilu."}
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function ProfilePage() {
         href="/offers"
         className="inline-flex items-center text-sm font-medium text-lime-700 hover:text-lime-800 mb-6 transition-colors"
       >
-        ← Powrót do ofert pracy
+        <span aria-hidden="true">← </span>Powrót do ofert pracy
       </Link>
 
       
@@ -128,14 +128,24 @@ export default function ProfilePage() {
             <h1 className="text-3xl font-bold text-gray-900 mt-1">
               {profile.firstName} {profile.lastName}
             </h1>
-            <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
-              <span>📍 {profile.city || "Brak podanego miasta"}</span>
-              <span>•</span>
-              <span>📞 {profile.phoneNumber || "Brak numeru telefonu"}</span>
-            </p>
+            <ul className="text-sm text-gray-600 mt-1 flex items-center gap-2">
+              <li>
+                <span aria-hidden="true">📍 </span>
+                <span className="sr-only">Miasto: </span>
+                {profile.city || "Brak podanego miasta"}
+              </li>
+              <li aria-hidden="true">•</li>
+              <li>
+                <span aria-hidden="true">📞 </span>
+                <span className="sr-only">Telefon: </span>
+                {profile.phoneNumber || "Brak numeru telefonu"}
+              </li>
+            </ul>
           </div>
 
           <button
+            type="button"
+            aria-haspopup="dialog"
             onClick={() => setIsModalOpen(true)}
             className="px-4 py-2 text-sm font-medium text-lime-700 border border-lime-700/30 rounded-lg hover:bg-lime-50 transition-colors"
           >
@@ -145,7 +155,7 @@ export default function ProfilePage() {
 
         <div className="space-y-6">
           <div>
-            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">
+            <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-1">
               Doświadczenie zawodowe
             </h2>
             <p className="text-lg font-bold text-gray-800">
@@ -154,22 +164,22 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">
+            <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-3">
               Stack Technologiczny
             </h2>
             {profile.stack && profile.stack.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-2">
                 {profile.stack.map((tech) => (
-                  <span
+                  <li
                     key={tech}
                     className="bg-lime-100 text-lime-900 text-sm px-3 py-1 rounded-md font-medium border border-lime-200"
                   >
                     {tech}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
-              <p className="text-gray-400 text-sm italic">Brak dodanych technologii.</p>
+              <p className="text-gray-600 text-sm italic">Brak dodanych technologii.</p>
             )}
           </div>
 
@@ -179,7 +189,7 @@ export default function ProfilePage() {
             <UploadBox onSuccess={() => loadCvList()} />
 
             {cvError && (
-              <p className="text-sm text-red-600 mt-3">{cvError}</p>
+              <p role="alert" className="text-sm text-red-700 mt-3">{cvError}</p>
             )}
 
             <UserCvList
@@ -204,8 +214,9 @@ export default function ProfilePage() {
         <p className="text-sm text-gray-600 mt-1">
           Trwale usuwa konto razem z CV, aplikacjami i ofertami. Tej operacji nie można cofnąć.
         </p>
-        {accountError && <p className="text-sm text-red-600 mt-3">{accountError}</p>}
+        {accountError && <p role="alert" className="text-sm text-red-700 mt-3">{accountError}</p>}
         <button
+          type="button"
           onClick={handleDeleteAccount}
           disabled={isDeletingAccount}
           className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CreateOffer, UpdateOffer } from "@/services/offer-service";
 import { Category, Experience, JobOffer, OFFER_LIMITS, OfferRequirementRequest } from "@/types/offer";
@@ -30,10 +30,14 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const id = useId();
   const { categories, experiences } = useOfferDictionaries();
 
   useEffect(() => {
-    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (error) {
+      errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      errorRef.current?.focus();
+    }
   }, [error]);
 
   const [title, setTitle] = useState(initialOffer?.title ?? "");
@@ -128,18 +132,20 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
         <div
           ref={errorRef}
           role="alert"
+          tabIndex={-1}
           className="flex items-start justify-between gap-3 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg"
         >
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="text-red-400 hover:text-red-600" aria-label="Zamknij">
-            ✕
+          <button type="button" onClick={() => setError(null)} className="text-red-700 hover:text-red-900" aria-label="Zamknij komunikat o błędzie">
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
       )}
 
       <div>
-        <label className={labelClass}>Tytuł</label>
+        <label htmlFor={`${id}-title`} className={labelClass}>Tytuł</label>
         <input
+          id={`${id}-title`}
           type="text"
           required
           minLength={3}
@@ -148,15 +154,18 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
           onChange={(e) => setTitle(e.target.value)}
           className={inputClass}
           placeholder="Senior .NET Developer"
+          aria-describedby={`${id}-title-count`}
         />
-        <p className="text-xs text-gray-400 mt-1 text-right">
+        <p id={`${id}-title-count`} className="text-xs text-gray-600 mt-1 text-right">
+          <span className="sr-only">Wykorzystano znaków: </span>
           {title.length}/{OFFER_LIMITS.title}
         </p>
       </div>
 
       <div>
-        <label className={labelClass}>Opis</label>
+        <label htmlFor={`${id}-description`} className={labelClass}>Opis</label>
         <textarea
+          id={`${id}-description`}
           required
           rows={4}
           maxLength={OFFER_LIMITS.description}
@@ -169,8 +178,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass}>Firma</label>
+          <label htmlFor={`${id}-company`} className={labelClass}>Firma</label>
           <input
+            id={`${id}-company`}
             type="text"
             required
             maxLength={OFFER_LIMITS.company}
@@ -181,8 +191,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
           />
         </div>
         <div>
-          <label className={labelClass}>Wynagrodzenie (PLN)</label>
+          <label htmlFor={`${id}-salary`} className={labelClass}>Wynagrodzenie (PLN)</label>
           <input
+            id={`${id}-salary`}
             type="number"
             required
             min={0}
@@ -196,8 +207,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass}>Kategoria</label>
+          <label htmlFor={`${id}-category`} className={labelClass}>Kategoria</label>
           <select
+            id={`${id}-category`}
             value={category}
             onChange={(e) => setCategory(Number(e.target.value) as Category)}
             className={`${inputClass} bg-white`}
@@ -210,8 +222,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
           </select>
         </div>
         <div>
-          <label className={labelClass}>Doświadczenie</label>
+          <label htmlFor={`${id}-experience`} className={labelClass}>Doświadczenie</label>
           <select
+            id={`${id}-experience`}
             value={experience}
             onChange={(e) => setExperience(Number(e.target.value) as Experience)}
             className={`${inputClass} bg-white`}
@@ -226,8 +239,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
       </div>
 
       <div>
-        <label className={labelClass}>Stos technologiczny (rozdziel po przecinku)</label>
+        <label htmlFor={`${id}-stack`} className={labelClass}>Stos technologiczny (rozdziel po przecinku)</label>
         <input
+          id={`${id}-stack`}
           type="text"
           required
           value={stackInput}
@@ -239,8 +253,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass}>Data rozpoczęcia</label>
+          <label htmlFor={`${id}-start`} className={labelClass}>Data rozpoczęcia</label>
           <input
+            id={`${id}-start`}
             type="date"
             required
             value={startDate}
@@ -249,8 +264,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
           />
         </div>
         <div>
-          <label className={labelClass}>Data zakończenia</label>
+          <label htmlFor={`${id}-end`} className={labelClass}>Data zakończenia</label>
           <input
+            id={`${id}-end`}
             type="date"
             required
             value={endDate}
@@ -260,32 +276,25 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
         </div>
       </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-gray-700">Wymagania</label>
-          <button
-            type="button"
-            onClick={() => setRequirements((prev) => [...prev, emptyRequirement()])}
-            className="text-sm text-lime-700 hover:text-lime-800 font-medium"
-          >
-            + Dodaj wymaganie
-          </button>
-        </div>
+      <fieldset>
+        <legend className="text-sm font-medium text-gray-700 mb-2">Wymagania</legend>
 
         <div className="space-y-3">
           {requirements.map((req, i) => (
-            <div key={i} className="p-3 border border-gray-200 rounded-lg space-y-2">
+            <div key={i} role="group" aria-label={`Wymaganie ${i + 1}`} className="p-3 border border-gray-200 rounded-lg space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={req.name}
                   onChange={(e) => updateRequirement(i, { name: e.target.value })}
+                  aria-label={`Nazwa wymagania ${i + 1}`}
                   className={inputClass}
                   placeholder="Nazwa (np. PostgreSQL)"
                 />
                 <select
                   value={req.weight}
                   onChange={(e) => updateRequirement(i, { weight: Number(e.target.value) })}
+                  aria-label={`Waga wymagania ${i + 1} (1–5)`}
                   className={`${inputClass} bg-white`}
                 >
                   {[1, 2, 3, 4, 5].map((w) => (
@@ -299,6 +308,7 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
                 type="text"
                 value={req.description}
                 onChange={(e) => updateRequirement(i, { description: e.target.value })}
+                aria-label={`Opis wymagania ${i + 1}`}
                 className={inputClass}
                 placeholder="Opis wymagania"
               />
@@ -316,7 +326,8 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
                   <button
                     type="button"
                     onClick={() => removeRequirement(i)}
-                    className="text-sm text-red-600 hover:text-red-700"
+                    aria-label={`Usuń wymaganie ${i + 1}${req.name ? `: ${req.name}` : ""}`}
+                    className="text-sm text-red-700 hover:text-red-800"
                   >
                     Usuń
                   </button>
@@ -325,7 +336,15 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
             </div>
           ))}
         </div>
-      </div>
+
+        <button
+          type="button"
+          onClick={() => setRequirements((prev) => [...prev, emptyRequirement()])}
+          className="mt-3 text-sm text-lime-700 hover:text-lime-800 font-medium"
+        >
+          <span aria-hidden="true">+ </span>Dodaj wymaganie
+        </button>
+      </fieldset>
 
       <button
         type="submit"

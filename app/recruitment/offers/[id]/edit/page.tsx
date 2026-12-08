@@ -22,19 +22,21 @@ export default function EditOfferPage({ params }: EditOfferPageProps) {
   }, [id]);
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
       <div className="w-full max-w-2xl mb-4">
-        <Link href="/recruitment" className="text-sm text-gray-500 hover:text-gray-700">
-          ← Powrót do rekrutacji
+        <Link href="/recruitment" className="text-sm text-gray-600 hover:text-gray-800">
+          <span aria-hidden="true">← </span>Powrót do rekrutacji
         </Link>
       </div>
       {error ? (
-        <div className="w-full max-w-2xl p-6 bg-red-50 border border-red-200 rounded-xl text-red-700">{error}</div>
+        <div role="alert" className="w-full max-w-2xl p-6 bg-red-50 border border-red-200 rounded-xl text-red-700">{error}</div>
       ) : !offer ? (
-        <div className="w-full max-w-2xl h-96 bg-gray-100 animate-pulse rounded-2xl border border-gray-200" />
+        <div role="status" className="w-full max-w-2xl h-96 bg-gray-100 animate-pulse rounded-2xl border border-gray-200">
+          <span className="sr-only">Ładowanie oferty...</span>
+        </div>
       ) : (
         <CreateOfferForm initialOffer={offer} />
       )}
-    </main>
+    </div>
   );
 }

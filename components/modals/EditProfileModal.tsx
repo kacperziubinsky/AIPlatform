@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { updateUserProfile } from "@/services/profile-service";
 import { UserProfile } from "@/types/profile";
 import Modal from "@/components/ui/modal";
@@ -26,6 +26,7 @@ export default function EditProfileModal({
   const [experience, setExperience] = useState<number>(profile.experience || 0);
   const [stack, setStack] = useState<string[]>(profile.stack || []);
   const [newTech, setNewTech] = useState("");
+  const id = useId();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,16 +75,18 @@ export default function EditProfileModal({
     <Modal isOpen={isOpen} onClose={onClose} title="Edycja profilu">
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="bg-red-50 text-red-600 text-xs p-3 rounded-lg border border-red-200">
+            <div role="alert" className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-200">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Imię</label>
+              <label htmlFor={`${id}-firstName`} className="block text-xs font-semibold text-gray-700 mb-1">Imię</label>
               <input
+                id={`${id}-firstName`}
                 type="text"
+                autoComplete="given-name"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 required
@@ -91,9 +94,11 @@ export default function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Nazwisko</label>
+              <label htmlFor={`${id}-lastName`} className="block text-xs font-semibold text-gray-700 mb-1">Nazwisko</label>
               <input
+                id={`${id}-lastName`}
                 type="text"
+                autoComplete="family-name"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 required
@@ -104,18 +109,22 @@ export default function EditProfileModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Telefon</label>
+              <label htmlFor={`${id}-phone`} className="block text-xs font-semibold text-gray-700 mb-1">Telefon</label>
               <input
-                type="text"
+                id={`${id}-phone`}
+                type="tel"
+                autoComplete="tel"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 className="w-full px-3 py-2 border rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-lime-600 border-gray-300"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Miasto</label>
+              <label htmlFor={`${id}-city`} className="block text-xs font-semibold text-gray-700 mb-1">Miasto</label>
               <input
+                id={`${id}-city`}
                 type="text"
+                autoComplete="address-level2"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 className="w-full px-3 py-2 border rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-lime-600 border-gray-300"
@@ -124,10 +133,11 @@ export default function EditProfileModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor={`${id}-experience`} className="block text-xs font-semibold text-gray-700 mb-1">
               Doświadczenie
             </label>
             <select
+              id={`${id}-experience`}
               value={experience}
               onChange={(e) => setExperience(Number(e.target.value))}
               className="w-full px-3 py-2 border rounded-lg text-sm text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-lime-600 border-gray-300"
@@ -141,15 +151,19 @@ export default function EditProfileModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Stack Technologiczny
+            <label htmlFor={`${id}-newTech`} className="block text-xs font-semibold text-gray-700 mb-1">
+              Stack technologiczny – dodaj technologię
             </label>
 
             <div className="flex gap-2 mb-2">
               <input
+                id={`${id}-newTech`}
                 type="text"
                 value={newTech}
                 onChange={(e) => setNewTech(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleAddTech(e);
+                }}
                 placeholder="np. Docker"
                 className="flex-grow px-3 py-1.5 border rounded-lg text-sm border-gray-300 focus:outline-none focus:ring-2 focus:ring-lime-600"
               />
@@ -162,9 +176,13 @@ export default function EditProfileModal({
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 border p-2.5 rounded-lg min-h-[50px] bg-gray-50 border-gray-200">
+            <ul
+              aria-label="Wybrane technologie"
+              aria-live="polite"
+              className="flex flex-wrap gap-1.5 border p-2.5 rounded-lg min-h-[50px] bg-gray-50 border-gray-200"
+            >
               {stack.map((tech) => (
-                <span
+                <li
                   key={tech}
                   className="inline-flex items-center gap-1 bg-lime-100 text-lime-900 text-xs px-2.5 py-1 rounded-md font-medium border border-lime-200"
                 >
@@ -172,13 +190,14 @@ export default function EditProfileModal({
                   <button
                     type="button"
                     onClick={() => handleRemoveTech(tech)}
-                    className="text-lime-700 hover:text-red-600 font-bold ml-1"
+                    aria-label={`Usuń ${tech}`}
+                    className="text-lime-700 hover:text-red-700 font-bold ml-1"
                   >
-                    ×
+                    <span aria-hidden="true">×</span>
                   </button>
-                </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
           <div className="border-t pt-4 flex justify-end gap-3">
