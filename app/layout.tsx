@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/header";
@@ -39,7 +40,9 @@ export default function RootLayout({
           Przejdź do głównej treści
         </a>
 
-        <Header />
+        <Suspense fallback={<header className="h-16" />}>
+          <Header />
+        </Suspense>
 
         <main id="main-content" tabIndex={-1} className="flex-grow focus:outline-none">
           {children}
