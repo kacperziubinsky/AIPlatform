@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Offer.Data;
 using Offer.DTOs;
 using Offer.Models;
+using Offer.Models.Enums;
 
 namespace Offer.Services;
 
@@ -16,7 +17,7 @@ public class OfferService : IOfferService
 
     public async Task<OfferResponse> CreateOfferAsync(CreateOfferRequest request, Guid userId)
     {
-        ValidateOfferData(request.Title, request.Description, request.Company, request.Category, request.Experience, request.StartDate, request.EndDate, validateStartDate: true);
+        ValidateOfferData(request.Title, request.Description, request.Company, request.Location, request.Category, request.Experience, request.WorkMode, request.StartDate, request.EndDate, validateStartDate: true);
 
         var offer = new JobOffer
         {
@@ -29,6 +30,8 @@ public class OfferService : IOfferService
             Stack = request.Stack ?? new List<string>(),
             Requirements = MapRequirements(request.Requirements),
             Experience = request.Experience,
+            WorkMode = request.WorkMode,
+            Location = NormalizeLocation(request.Location),
             StartDate = request.StartDate,
             EndDate = request.EndDate,
             Company = request.Company,
@@ -60,7 +63,8 @@ public class OfferService : IOfferService
             query = query.Where(o =>
                 EF.Functions.ILike(o.Title, pattern, "\\") ||
                 EF.Functions.ILike(o.Description, pattern, "\\") ||
-                (o.Company != null && EF.Functions.ILike(o.Company, pattern, "\\")));
+                (o.Company != null && EF.Functions.ILike(o.Company, pattern, "\\")) ||
+                (o.Location != null && EF.Functions.ILike(o.Location, pattern, "\\")));
         }
 
         if (filter.Category.HasValue)
@@ -68,6 +72,15 @@ public class OfferService : IOfferService
 
         if (filter.Experience.HasValue)
             query = query.Where(o => o.Experience == filter.Experience.Value);
+
+        if (filter.WorkMode.HasValue)
+            query = query.Where(o => o.WorkMode == filter.WorkMode.Value);
+
+        if (!string.IsNullOrWhiteSpace(filter.Location))
+        {
+            var locationPattern = $"%{EscapeLikePattern(filter.Location.Trim())}%";
+            query = query.Where(o => o.Location != null && EF.Functions.ILike(o.Location, locationPattern, "\\"));
+        }
 
         if (filter.MinSalary.HasValue)
             query = query.Where(o => o.Salary >= filter.MinSalary.Value);
@@ -92,6 +105,8 @@ public class OfferService : IOfferService
                 Category = o.Category,
                 Stack = o.Stack,
                 Experience = o.Experience,
+                WorkMode = o.WorkMode,
+                Location = o.Location,
                 Requirements = o.Requirements,
                 StartDate = o.StartDate,
                 EndDate = o.EndDate,
@@ -145,7 +160,7 @@ public class OfferService : IOfferService
         }
 
         var startDateChanged = request.StartDate.Date != offer.StartDate.Date;
-        ValidateOfferData(request.Title, request.Description, request.Company, request.Category, request.Experience, request.StartDate, request.EndDate, validateStartDate: startDateChanged);
+        ValidateOfferData(request.Title, request.Description, request.Company, request.Location, request.Category, request.Experience, request.WorkMode, request.StartDate, request.EndDate, validateStartDate: startDateChanged);
 
         offer.Title = request.Title;
         offer.Description = request.Description;
@@ -154,6 +169,8 @@ public class OfferService : IOfferService
         offer.Stack = request.Stack ?? new List<string>();
         offer.Requirements = MapRequirements(request.Requirements);
         offer.Experience = request.Experience;
+        offer.WorkMode = request.WorkMode;
+        offer.Location = NormalizeLocation(request.Location);
         offer.StartDate = request.StartDate;
         offer.EndDate = request.EndDate;
         offer.Company = request.Company;
@@ -195,7 +212,7 @@ public class OfferService : IOfferService
         return offers.Count;
     }
 
-    private static void ValidateOfferData(string title, string description, string? company, object category, object experience, DateTime startDate, DateTime endDate, bool validateStartDate)
+    private static void ValidateOfferData(string title, string description, string? company, string? location, object category, object experience, WorkMode workMode, DateTime startDate, DateTime endDate, bool validateStartDate)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Title cannot be empty.");
@@ -212,6 +229,15 @@ public class OfferService : IOfferService
         if (company?.Length > OfferLimits.CompanyMaxLength)
             throw new ArgumentException($"Company cannot be longer than {OfferLimits.CompanyMaxLength} characters.");
 
+        if (location?.Trim().Length > OfferLimits.LocationMaxLength)
+            throw new ArgumentException($"Location cannot be longer than {OfferLimits.LocationMaxLength} characters.");
+
+        if (!Enum.IsDefined(workMode))
+            throw new ArgumentException("Invalid Work mode specified.");
+
+        if (workMode != WorkMode.Remote && string.IsNullOrWhiteSpace(location))
+            throw new ArgumentException("Location is required for local and hybrid offers.");
+
         if (!Enum.IsDefined(category.GetType(), category))
             throw new ArgumentException("Invalid Category specified.");
 
@@ -224,6 +250,9 @@ public class OfferService : IOfferService
         if (endDate <= startDate)
             throw new ArgumentException("End date must be strictly after Start date.");
     }
+
+    private static string? NormalizeLocation(string? location) =>
+        string.IsNullOrWhiteSpace(location) ? null : location.Trim();
 
     private static string EscapeLikePattern(string value) =>
         value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
@@ -260,6 +289,8 @@ public class OfferService : IOfferService
             Salary = offer.Salary,
             Category = offer.Category,
             Experience = offer.Experience,
+            WorkMode = offer.WorkMode,
+            Location = offer.Location,
             StartDate = offer.StartDate,
             EndDate = offer.EndDate,
             Company = offer.Company,

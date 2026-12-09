@@ -19,6 +19,7 @@ public class OfferDbContext : DbContext
         {
             offer.HasQueryFilter(o => o.DeletedAt == null);
             offer.HasIndex(o => o.AuthorId);
+            offer.Property(o => o.Location).HasMaxLength(Offer.Models.OfferLimits.LocationMaxLength);
 
             offer.OwnsMany(o => o.Requirements, r =>
             {

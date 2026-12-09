@@ -11,6 +11,10 @@ public record CreateOfferRequest
     [Required]
     [MaxLength(OfferLimits.DescriptionMaxLength)]
     public required string Description { get; set; }
+    [Required]
+    public required WorkMode WorkMode { get; set; }
+    [MaxLength(OfferLimits.LocationMaxLength)]
+    public string? Location { get; set; }
     public decimal Salary { get; set; }
     [Required]
     public Category Category { get; set; }

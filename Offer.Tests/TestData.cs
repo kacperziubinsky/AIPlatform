@@ -1,5 +1,6 @@
 using CategoryEnum = Offer.Models.Enums.Category;
 using ExperienceEnum = Offer.Models.Enums.Experience;
+using WorkModeEnum = Offer.Models.Enums.WorkMode;
 
 using Offer.Data;
 using Offer.DTOs;
@@ -26,11 +27,15 @@ public static class TestData
         DateTime? start = null,
         DateTime? end = null,
         List<Requirement>? requirements = null,
-        List<string>? stack = null) => new()
+        List<string>? stack = null,
+        WorkModeEnum workMode = WorkModeEnum.Remote,
+        string? location = null) => new()
     {
         Title = title,
         Description = description,
         Company = company,
+        WorkMode = workMode,
+        Location = location,
         Salary = 10000,
         Category = category ?? CategoryA,
         Experience = experience ?? ExperienceA,
@@ -49,11 +54,15 @@ public static class TestData
         DateTime? start = null,
         DateTime? end = null,
         List<Requirement>? requirements = null,
-        List<string>? stack = null) => new()
+        List<string>? stack = null,
+        WorkModeEnum workMode = WorkModeEnum.Remote,
+        string? location = null) => new()
     {
         Title = title,
         Description = description,
         Company = company,
+        WorkMode = workMode,
+        Location = location,
         Salary = 10000,
         Category = category ?? CategoryA,
         Experience = experience ?? ExperienceA,

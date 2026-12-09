@@ -11,6 +11,8 @@ public record OfferFilterRequest
     public string? SearchTerm { get; init; }
     public Category? Category { get; init; }
     public Experience? Experience { get; init; }
+    public WorkMode? WorkMode { get; init; }
+    public string? Location { get; init; }
     public decimal? MinSalary { get; init; }
     public decimal? MaxSalary { get; init; }
 

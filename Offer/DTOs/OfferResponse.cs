@@ -13,6 +13,8 @@ public record OfferResponse
     public Category Category { get; init; }
     public List<string> Stack { get; init; } = new();
     public Experience Experience { get; init; }
+    public WorkMode WorkMode { get; init; }
+    public string? Location { get; init; }
     public List<Requirement> Requirements { get; init; } = new();
     public DateTime StartDate { get; init; }
     public DateTime EndDate { get; init; }

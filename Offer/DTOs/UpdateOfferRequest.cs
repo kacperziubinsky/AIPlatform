@@ -12,6 +12,10 @@ public record UpdateOfferRequest
     [Required]
     [MaxLength(OfferLimits.DescriptionMaxLength)]
     public required string Description { get; init; }
+    [Required]
+    public required WorkMode WorkMode { get; init; }
+    [MaxLength(OfferLimits.LocationMaxLength)]
+    public string? Location { get; init; }
     public decimal Salary { get; init; }
     [Required]
     public Category Category { get; init; }

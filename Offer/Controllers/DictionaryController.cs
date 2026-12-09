@@ -12,7 +12,8 @@ public class DictionaryController : ControllerBase
 {
     private static readonly OfferDictionariesResponse Dictionaries = new(
         ToItems<Category>(),
-        ToItems<Experience>());
+        ToItems<Experience>(),
+        ToItems<WorkMode>());
 
     [HttpGet]
     [ResponseCache(Duration = 3600)]

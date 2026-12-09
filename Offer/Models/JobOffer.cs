@@ -10,6 +10,8 @@ public class JobOffer
     public Category Category { get; set; }
     public List<string> Stack { get; set; } = new();
     public Experience Experience { get; set; }
+    public WorkMode WorkMode { get; set; }
+    public string? Location { get; set; }
 
     public List<Requirement> Requirements { get; set; } = new();
 
