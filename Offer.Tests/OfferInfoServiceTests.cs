@@ -79,6 +79,6 @@ public class OfferInfoServiceTests
         var modes = new OfferInfoServices(CreateDb()).GetWorkMode();
 
         Assert.Equal(Enum.GetValues<WorkMode>().Length, modes.Count);
-        Assert.Contains(modes, m => m.Id == (int)WorkMode.Hybrid && m.Name == "Hybrid" && m.DisplayName == "Hybrid");
+        Assert.Contains(modes, m => m.Id == (int)WorkMode.Hybrid && m.Name == "Hybrydowo" && m.DisplayName == "Hybrydowo");
     }
 }
