@@ -82,6 +82,12 @@ public class OfferService : IOfferService
             query = query.Where(o => o.Location != null && EF.Functions.ILike(o.Location, locationPattern, "\\"));
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.Company))
+        {
+            var company = filter.Company.Trim();
+            query = query.Where(o => o.Company == company);
+        }
+
         if (filter.MinSalary.HasValue)
             query = query.Where(o => o.Salary >= filter.MinSalary.Value);
 

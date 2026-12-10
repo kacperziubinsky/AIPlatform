@@ -98,7 +98,8 @@ public static class TestData
         DateTime? createdOn = null,
         CategoryEnum? category = null,
         ExperienceEnum? experience = null,
-        int salary = 10000)
+        int salary = 10000,
+        string? company = "ACME")
     {
         var offer = new JobOffer
         {
@@ -106,7 +107,7 @@ public static class TestData
             AuthorId = authorId ?? Guid.NewGuid(),
             Title = title,
             Description = "Opis",
-            Company = "ACME",
+            Company = company,
             Salary = salary,
             Category = category ?? CategoryA,
             Experience = experience ?? ExperienceA,

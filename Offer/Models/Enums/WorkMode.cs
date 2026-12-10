@@ -5,7 +5,7 @@ namespace Offer.Models.Enums;
 
 public enum WorkMode
 {
-    [Display(Name = "Remote")] Remote,
-    [Display(Name = "Local")] Local,
-    [Display(Name = "Hybrid")] Hybrid,
+    [Display(Name = "Zdalnie")] Remote,
+    [Display(Name = "Na miejscu")] Local,
+    [Display(Name = "Hybrydowo")] Hybrid,
 }

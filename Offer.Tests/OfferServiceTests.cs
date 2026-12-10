@@ -347,6 +347,19 @@ public class OfferServiceTests
     }
 
     [Fact]
+    public async Task GetOffers_FilterByCompany()
+    {
+        await using var db = CreateDb();
+        await TestData.SeedOfferAsync(db, title: "A", company: "Alpha");
+        await TestData.SeedOfferAsync(db, title: "B", company: "Beta");
+
+        var result = await new OfferService(db)
+            .GetOffersAsync(new OfferFilterRequest { Company = " Beta " });
+
+        Assert.Equal("B", Assert.Single(result.Items).Title);
+    }
+
+    [Fact]
     public async Task GetOffers_FilterByCategory()
     {
         await using var db = CreateDb();

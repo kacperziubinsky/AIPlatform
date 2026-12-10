@@ -12,6 +12,7 @@ builder.Services.AddDbContext<OfferDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IOfferService, OfferService>();
+builder.Services.AddScoped<IOfferInfoService, OfferInfoServices>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

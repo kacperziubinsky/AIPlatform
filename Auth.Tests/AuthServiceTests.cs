@@ -123,7 +123,7 @@ public class AuthServiceTests
         await CreateService(db).RegisterAsync(TestData.RegisterRequest());
 
         var saved = await db.Users.SingleAsync();
-        _users.Verify(c => c.CreateUserAsync(saved.Id), Times.Once);
+        _users.Verify(c => c.CreateUserAsync(saved.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class AuthServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             CreateService(db).RegisterAsync(TestData.RegisterRequest(email: "TEST@example.com")));
 
-        _users.Verify(c => c.CreateUserAsync(It.IsAny<Guid>()), Times.Never);
+        _users.Verify(c => c.CreateUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Equal(1, await db.Users.CountAsync());
     }
 
@@ -143,7 +143,8 @@ public class AuthServiceTests
     public async Task Register_UserServiceDown_ThrowsAndSavesNothing()
     {
         await using var db = CreateDb();
-        _users.Setup(c => c.CreateUserAsync(It.IsAny<Guid>())).ThrowsAsync(new HttpRequestException());
+        _users.Setup(c => c.CreateUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException());
 
         await Assert.ThrowsAsync<HttpRequestException>(() =>
             CreateService(db).RegisterAsync(TestData.RegisterRequest()));

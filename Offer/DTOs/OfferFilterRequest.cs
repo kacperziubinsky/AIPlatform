@@ -13,6 +13,7 @@ public record OfferFilterRequest
     public Experience? Experience { get; init; }
     public WorkMode? WorkMode { get; init; }
     public string? Location { get; init; }
+    public string? Company { get; init; }
     public decimal? MinSalary { get; init; }
     public decimal? MaxSalary { get; init; }
 
