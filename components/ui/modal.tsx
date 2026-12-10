@@ -24,13 +24,11 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
   useEffect(() => {
     if (!isOpen) return;
 
-    // Zapamiętujemy element, który otworzył okno, żeby po zamknięciu wrócić na niego fokusem.
     const opener = document.activeElement as HTMLElement | null;
     const dialog = dialogRef.current;
     const first = dialog?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? dialog)?.focus();
 
-    // Treść pod oknem jest niedostępna dla czytnika i klawiatury, dopóki okno jest otwarte.
     const inertTargets = Array.from(document.querySelectorAll<HTMLElement>("body > header, body > main, body > footer, body > a"))
       .filter((el) => !el.contains(dialog));
     inertTargets.forEach((el) => el.setAttribute("inert", ""));

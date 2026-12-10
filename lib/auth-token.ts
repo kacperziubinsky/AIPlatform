@@ -94,3 +94,14 @@ export function getTokenInfo(): TokenInfo {
     role: pick("role", ROLE_CLAIM, "roles"),
   };
 }
+
+export type SessionKind = "checking" | "anonymous" | "candidate" | "recruiter";
+
+export function readSession(): Exclude<SessionKind, "checking"> {
+  const token = typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY);
+  if (!token || isExpired(token)) return "anonymous";
+  const payload = decodePayload(token) ?? {};
+  const raw = payload.role ?? payload[ROLE_CLAIM] ?? payload.roles;
+  const role = Array.isArray(raw) ? raw[0] : raw;
+  return typeof role === "string" && role.toLowerCase() === "recruiter" ? "recruiter" : "candidate";
+}

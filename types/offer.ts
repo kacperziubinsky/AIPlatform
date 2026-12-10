@@ -15,6 +15,8 @@ export interface JobOffer {
   category: number;
   stack: string[];
   experience: number;
+  workMode?: number;
+  location?: string | null;
   requirements: Requirement[];
   startDate: string;
   endDate: string;
@@ -27,6 +29,9 @@ export interface OfferFilterRequest {
   searchTerm?: string;
   category?: Category;
   experience?: Experience;
+  workMode?: WorkMode;
+  location?: string;
+  company?: string;
   minSalary?: number;
   maxSalary?: number;
   page?: number;
@@ -57,6 +62,18 @@ export enum Experience {
   Senior = 3,
 }
 
+export enum WorkMode {
+  Remote = 0,
+  Local = 1,
+  Hybrid = 2,
+}
+
+export interface EnumOption {
+  id: number;
+  name: string;
+  displayName: string;
+}
+
 
 export interface DictionaryItem {
   value: number;
@@ -67,6 +84,7 @@ export interface DictionaryItem {
 export interface OfferDictionaries {
   categories: DictionaryItem[];
   experiences: DictionaryItem[];
+  workModes: DictionaryItem[];
 }
 
 export const CATEGORY_OPTIONS: DictionaryItem[] = [
@@ -85,9 +103,16 @@ export const EXPERIENCE_OPTIONS: DictionaryItem[] = [
   { value: Experience.Senior, name: "Senior", label: "Senior" },
 ];
 
+export const WORK_MODE_OPTIONS: DictionaryItem[] = [
+  { value: WorkMode.Remote, name: "Remote", label: "Remote" },
+  { value: WorkMode.Local, name: "Local", label: "Local" },
+  { value: WorkMode.Hybrid, name: "Hybrid", label: "Hybrid" },
+];
+
 export const DEFAULT_OFFER_DICTIONARIES: OfferDictionaries = {
   categories: CATEGORY_OPTIONS,
   experiences: EXPERIENCE_OPTIONS,
+  workModes: WORK_MODE_OPTIONS,
 };
 
 export function dictionaryLabel(items: DictionaryItem[], value: number | null | undefined): string {
@@ -98,6 +123,7 @@ export const OFFER_LIMITS = {
   title: 200,
   description: 5000,
   company: 200,
+  location: 200,
 } as const;
 
 export interface OfferRequirementRequest {
@@ -113,6 +139,8 @@ export interface CreateOfferRequest {
   salary: number;
   category: Category;
   experience: Experience;
+  workMode: WorkMode;
+  location: string | null;
   stack: string[];
   requirements: OfferRequirementRequest[];
   startDate: string;

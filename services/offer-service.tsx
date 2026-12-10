@@ -8,6 +8,9 @@ export async function fetchJobOffers(filters?: OfferFilterRequest): Promise<Page
     if (filters?.searchTerm) queryParams.append("searchTerm", filters.searchTerm);
     if (filters?.category !== undefined) queryParams.append("category", filters.category.toString());
     if (filters?.experience !== undefined) queryParams.append("experience", filters.experience.toString());
+    if (filters?.workMode !== undefined) queryParams.append("workMode", filters.workMode.toString());
+    if (filters?.location) queryParams.append("location", filters.location);
+    if (filters?.company) queryParams.append("company", filters.company);
     if (filters?.minSalary !== undefined) queryParams.append("minSalary", filters.minSalary.toString());
     if (filters?.maxSalary !== undefined) queryParams.append("maxSalary", filters.maxSalary.toString());
     if (filters?.page !== undefined) queryParams.append("page", filters.page.toString());
@@ -47,7 +50,6 @@ export async function fetchMyOffers(): Promise<JobOffer[]> {
     throw await readApiError(response, "Nie udało się pobrać ofert.");
   }
 
-  // Akceptuje zarówno tablicę, jak i wynik stronicowany ({ items, ... }).
   const data: JobOffer[] | PagedResult<JobOffer> = await response.json();
   return Array.isArray(data) ? data : data.items;
 }

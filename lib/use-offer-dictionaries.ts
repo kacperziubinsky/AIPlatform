@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchOfferDictionaries } from "@/services/dictionary-service";
+import { fetchCategories, fetchCompanies, fetchExperiences, fetchWorkModes } from "@/services/offer-info-service";
 import { DEFAULT_OFFER_DICTIONARIES, OfferDictionaries } from "@/types/offer";
 
 export function useOfferDictionaries(): OfferDictionaries {
@@ -9,9 +9,14 @@ export function useOfferDictionaries(): OfferDictionaries {
 
   useEffect(() => {
     let active = true;
-    fetchOfferDictionaries()
-      .then((data) => {
-        if (active && data.categories.length > 0 && data.experiences.length > 0) setDictionaries(data);
+    Promise.all([fetchCategories(), fetchExperiences(), fetchWorkModes()])
+      .then(([categories, experiences, workModes]) => {
+        if (!active) return;
+        setDictionaries({
+          categories: categories.length ? categories : DEFAULT_OFFER_DICTIONARIES.categories,
+          experiences: experiences.length ? experiences : DEFAULT_OFFER_DICTIONARIES.experiences,
+          workModes: workModes.length ? workModes : DEFAULT_OFFER_DICTIONARIES.workModes,
+        });
       })
       .catch(() => {});
     return () => {
@@ -20,4 +25,20 @@ export function useOfferDictionaries(): OfferDictionaries {
   }, []);
 
   return dictionaries;
+}
+
+export function useCompanies(): string[] {
+  const [companies, setCompanies] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchCompanies()
+      .then((list) => active && setCompanies(list))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return companies;
 }

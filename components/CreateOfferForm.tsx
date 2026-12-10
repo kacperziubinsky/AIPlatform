@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CreateOffer, UpdateOffer } from "@/services/offer-service";
-import { Category, Experience, JobOffer, OFFER_LIMITS, OfferRequirementRequest } from "@/types/offer";
-import { useOfferDictionaries } from "@/lib/use-offer-dictionaries";
+import { Category, Experience, JobOffer, OFFER_LIMITS, OfferRequirementRequest, WorkMode, dictionaryLabel } from "@/types/offer";
+import { useCompanies, useOfferDictionaries } from "@/lib/use-offer-dictionaries";
+import { fetchAverageSalaries } from "@/services/offer-info-service";
 
 const emptyRequirement = (): OfferRequirementRequest => ({
   name: "",
@@ -31,7 +32,19 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
   const [error, setError] = useState<string | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const id = useId();
-  const { categories, experiences } = useOfferDictionaries();
+  const { categories, experiences, workModes } = useOfferDictionaries();
+  const companies = useCompanies();
+  const [averageSalaries, setAverageSalaries] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let active = true;
+    fetchAverageSalaries()
+      .then((data) => active && setAverageSalaries(data))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (error) {
@@ -46,6 +59,8 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
   const [salary, setSalary] = useState(initialOffer ? String(initialOffer.salary) : "");
   const [category, setCategory] = useState<Category>((initialOffer?.category as Category) ?? Category.Backend);
   const [experience, setExperience] = useState<Experience>((initialOffer?.experience as Experience) ?? Experience.Junior);
+  const [workMode, setWorkMode] = useState<WorkMode>((initialOffer?.workMode as WorkMode) ?? WorkMode.Remote);
+  const [location, setLocation] = useState(initialOffer?.location ?? "");
   const [stackInput, setStackInput] = useState(initialOffer?.stack.join(", ") ?? "");
   const [startDate, setStartDate] = useState(toDateInput(initialOffer?.startDate));
   const [endDate, setEndDate] = useState(toDateInput(initialOffer?.endDate));
@@ -59,6 +74,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
         }))
       : [emptyRequirement()]
   );
+
+  const categoryLabel = dictionaryLabel(categories, category);
+  const categoryAverage = averageSalaries[categoryLabel];
 
   const updateRequirement = (
     index: number,
@@ -97,11 +115,13 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
         salary: Number(salary),
         category,
         experience,
+        workMode,
+        location: location.trim() || null,
         stack,
         requirements: cleanRequirements,
         startDate: new Date(startDate).toISOString(),
         endDate: new Date(endDate).toISOString(),
-        company,
+        company: company.trim(),
       };
 
       if (isEdit) {
@@ -187,8 +207,14 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             className={inputClass}
-            placeholder="Test Corp Sp. z o.o."
+            list={`${id}-companies`}
+            autoComplete="organization"
           />
+          <datalist id={`${id}-companies`}>
+            {companies.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </div>
         <div>
           <label htmlFor={`${id}-salary`} className={labelClass}>Wynagrodzenie (PLN)</label>
@@ -200,8 +226,13 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
             value={salary}
             onChange={(e) => setSalary(e.target.value)}
             className={inputClass}
-            placeholder="20000"
+            aria-describedby={categoryAverage !== undefined ? `${id}-salary-hint` : undefined}
           />
+          {categoryAverage !== undefined && (
+            <p id={`${id}-salary-hint`} className="mt-1 text-xs text-gray-600">
+              Średnio w kategorii {categoryLabel}: {Math.round(categoryAverage).toLocaleString("pl-PL")} zł
+            </p>
+          )}
         </div>
       </div>
 
@@ -235,6 +266,39 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
               </option>
             ))}
           </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${id}-workmode`} className={labelClass}>Tryb pracy</label>
+          <select
+            id={`${id}-workmode`}
+            value={workMode}
+            onChange={(e) => setWorkMode(Number(e.target.value) as WorkMode)}
+            className={`${inputClass} bg-white`}
+          >
+            {workModes.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor={`${id}-location`} className={labelClass}>
+            Lokalizacja{workMode === WorkMode.Remote && <span className="font-normal text-gray-500"> (opcjonalnie)</span>}
+          </label>
+          <input
+            id={`${id}-location`}
+            type="text"
+            required={workMode !== WorkMode.Remote}
+            maxLength={OFFER_LIMITS.location}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className={inputClass}
+            autoComplete="address-level2"
+          />
         </div>
       </div>
 

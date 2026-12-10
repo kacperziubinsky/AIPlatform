@@ -1,11 +1,17 @@
-import SearchBar from "@/components/ui/search-bar";
+import Categories from "@/components/home/Categories";
+import HomeHero from "@/components/home/HomeHero";
+import NewOffers from "@/components/home/NewOffer";
+import SalaryOverview from "@/components/home/SalaryOverview";
+import TopEmployers from "@/components/home/TopEmployers";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col items-center p-24">
-      <h1 className="text-4xl font-bold">AI Jobs Portal</h1>
-      <p className="text-lg">Znajdź swoją następną pracę w AI dzięki wyselekcjonowanym ofertom.</p>
-      <SearchBar />
+    <div className="flex flex-col font-[family-name:var(--font-roboto)]">
+      <HomeHero />
+      <Categories />
+      <SalaryOverview />
+      <NewOffers />
+      <TopEmployers />
     </div>
   );
 }

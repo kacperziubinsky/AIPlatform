@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -19,6 +21,18 @@ export async function generateMetadata({ params }: LayoutProps<"/offers/[id]">):
   }
 }
 
+async function Connection() {
+  await connection();
+  return null;
+}
+
 export default function OfferLayout({ children }: LayoutProps<"/offers/[id]">) {
-  return children;
+  return (
+    <>
+      {children}
+      <Suspense>
+        <Connection />
+      </Suspense>
+    </>
+  );
 }
