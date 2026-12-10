@@ -352,7 +352,7 @@ function OfferContent({ id }: { id: string }) {
         )}
       </header>
 
-      <div className={`flex flex-col flex-between gap-10 bg-white pt-10 pb-[72px] lg:flex-row ${PAGE_X}`}>
+      <div className={`flex flex-col justify-between gap-10 bg-white pt-10 pb-[72px] lg:flex-row ${PAGE_X}`}>
         <article className="flex min-w-0 flex-1 flex-col gap-11 lg:max-w-[760px]">
           {offer.description && (
             <section className="flex flex-col gap-4">
