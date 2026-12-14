@@ -10,7 +10,7 @@ import CreateApplicationModal from "@/components/modals/CreateApplicationModal";
 import { fetchJobOfferById, fetchJobOffers } from "@/services/offer-service";
 import { fetchUserCV } from "@/services/cv-service";
 import { getToken, getTokenInfo } from "@/lib/auth-token";
-import { formatDate, formatSalary, isNewOffer, offerPlace, timeAgo } from "@/lib/offer-format";
+import { formatDate, formatSalary, salaryPeriodLabel, isNewOffer, offerPlace, timeAgo } from "@/lib/offer-format";
 import { CATEGORY_OPTIONS, EXPERIENCE_OPTIONS, JobOffer, Requirement, dictionaryLabel } from "@/types/offer";
 import { UserCV } from "@/types/cv";
 
@@ -63,8 +63,8 @@ function ApplyCard({ offer, onApply }: { offer: JobOffer; onApply: () => void })
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-gray-300 bg-white p-6">
       <div className="flex flex-col gap-0.5">
-        <p className="text-[26px] font-bold text-green-700">{formatSalary(offer.salary)}</p>
-        <p className="text-sm text-gray-600">netto / miesiąc</p>
+        <p className="text-[26px] font-bold text-green-700">{formatSalary(offer)}</p>
+        {salaryPeriodLabel(offer, true) && <p className="text-sm text-gray-600">{salaryPeriodLabel(offer, true)}</p>}
       </div>
 
       {role === null ? (
@@ -280,7 +280,7 @@ function OfferContent({ id }: { id: string }) {
               <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-[15px] font-medium text-gray-800">
                 <li className="flex items-center gap-2 font-semibold text-green-700">
                   <Icon src="/icons/wallet.svg" width={15.3} height={12.3} box={18} />
-                  {formatSalary(offer.salary)} netto / mies.
+                  {formatSalary(offer)} {salaryPeriodLabel(offer)}
                 </li>
                 {details && (
                   <li className="flex items-center gap-2">

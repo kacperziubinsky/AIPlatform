@@ -1,4 +1,4 @@
-import { JobOffer, WORK_MODE_OPTIONS, WorkMode, dictionaryLabel } from "@/types/offer";
+import { JobOffer, SalaryType, WORK_MODE_OPTIONS, WorkMode, dictionaryLabel } from "@/types/offer";
 
 export function offerPlace(offer: Pick<JobOffer, "workMode" | "location">): string {
   const mode = offer.workMode !== undefined && offer.workMode !== null ? dictionaryLabel(WORK_MODE_OPTIONS, offer.workMode) : "";
@@ -6,9 +6,33 @@ export function offerPlace(offer: Pick<JobOffer, "workMode" | "location">): stri
   return [location, mode === "—" ? "" : mode].filter(Boolean).join(" · ");
 }
 
-export function formatSalary(salary: number | null | undefined): string {
-  if (salary === null || salary === undefined || !Number.isFinite(salary)) return "Wynagrodzenie do uzgodnienia";
-  return `${salary.toLocaleString("pl-PL")} zł`;
+type SalaryFields = Pick<JobOffer, "salaryMin" | "salaryMax" | "salaryType">;
+
+const toAmount = (value: number) => value.toLocaleString("pl-PL");
+const isAmount = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** "10 000 – 15 000 zł", "od 10 000 zł", "do 15 000 zł" or a fallback when no range is set. */
+export function formatSalary(offer: Partial<SalaryFields>): string {
+  const min = isAmount(offer.salaryMin) ? offer.salaryMin : null;
+  const max = isAmount(offer.salaryMax) ? offer.salaryMax : null;
+  if (min === null && max === null) return "Wynagrodzenie do uzgodnienia";
+  if (min !== null && max !== null) return min === max ? `${toAmount(min)} zł` : `${toAmount(min)} – ${toAmount(max)} zł`;
+  return min !== null ? `od ${toAmount(min)} zł` : `do ${toAmount(max!)} zł`;
+}
+
+export function hasSalary(offer: Partial<SalaryFields>): boolean {
+  return isAmount(offer.salaryMin) || isAmount(offer.salaryMax);
+}
+
+/** "brutto" / "netto" */
+export function salaryTypeLabel(type: SalaryType | number | null | undefined): string {
+  return type === SalaryType.Net ? "netto" : "brutto";
+}
+
+/** "brutto / mies." – empty when the salary is not disclosed. */
+export function salaryPeriodLabel(offer: Partial<SalaryFields>, long = false): string {
+  if (!hasSalary(offer)) return "";
+  return `${salaryTypeLabel(offer.salaryType)} / ${long ? "miesiąc" : "mies."}`;
 }
 
 export function timeAgo(iso: string | null | undefined): string {

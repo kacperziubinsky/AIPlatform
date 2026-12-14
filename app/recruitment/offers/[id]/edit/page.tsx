@@ -24,8 +24,8 @@ export default function EditOfferPage({ params }: EditOfferPageProps) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
       <div className="w-full max-w-2xl mb-4">
-        <Link href="/recruitment" className="text-sm text-gray-600 hover:text-gray-800">
-          <span aria-hidden="true">← </span>Powrót do rekrutacji
+        <Link href={`/recruitment/offers/${id}`} className="text-sm text-gray-600 hover:text-gray-800">
+          <span aria-hidden="true">← </span>Powrót do podglądu oferty
         </Link>
       </div>
       {error ? (

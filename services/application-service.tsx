@@ -7,6 +7,7 @@ import {
   Evaluation,
   MyApplication,
   RecruiterApplication,
+  RequestAiEvaluationRequest,
 } from "@/types/applications";
 import { apiFetch } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
@@ -103,8 +104,15 @@ export async function changeApplicationStatus(id: string, data: ChangeStatusRequ
   }
 }
 
-export async function requestAiEvaluation(id: string): Promise<void> {
-  const response = await request(`/applications/${id}/ai-evaluation`, { method: "POST" });
+export async function requestAiEvaluation(id: string, data: RequestAiEvaluationRequest = {}): Promise<void> {
+  const response = await request(`/applications/${id}/ai-evaluation`, {
+    method: "POST",
+    body: JSON.stringify({ comment: data.comment?.trim() || null }),
+  });
+
+  if (response.status === 404) {
+    throw new Error("Aplikacja nie została znaleziona.");
+  }
 
   if (!response.ok) {
     throw await readApiError(response, "Nie udało się zlecić oceny AI.");

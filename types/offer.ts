@@ -11,7 +11,9 @@ export interface JobOffer {
   authorId: string;
   title: string;
   description: string;
-  salary: number;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryType: SalaryType;
   category: number;
   stack: string[];
   experience: number;
@@ -61,6 +63,16 @@ export enum Experience {
   Middle = 2,
   Senior = 3,
 }
+
+export enum SalaryType {
+  Gross = 0,
+  Net = 1,
+}
+
+export const SALARY_TYPE_OPTIONS: DictionaryItem[] = [
+  { value: SalaryType.Gross, name: "Gross", label: "Brutto" },
+  { value: SalaryType.Net, name: "Net", label: "Netto" },
+];
 
 export enum WorkMode {
   Remote = 0,
@@ -136,7 +148,9 @@ export interface OfferRequirementRequest {
 export interface CreateOfferRequest {
   title: string;
   description: string;
-  salary: number;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryType: SalaryType;
   category: Category;
   experience: Experience;
   workMode: WorkMode;

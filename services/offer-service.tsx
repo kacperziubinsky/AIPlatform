@@ -70,7 +70,7 @@ export async function DeleteOffer(id: string): Promise<void> {
   }
 }
 
-export async function CreateOffer(data: CreateOfferRequest): Promise<void> {
+export async function CreateOffer(data: CreateOfferRequest): Promise<JobOffer> {
   const response = await apiFetch("/offer/offers", {
     method: "POST",
     body: JSON.stringify(data),
@@ -79,6 +79,8 @@ export async function CreateOffer(data: CreateOfferRequest): Promise<void> {
   if (!response.ok) {
     throw await readApiError(response, "Nie udało się utworzyć oferty.");
   }
+
+  return response.json();
 }
 
 export async function UpdateOffer(id: string, data: UpdateOfferRequest): Promise<void> {

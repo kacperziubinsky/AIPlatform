@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CreateOffer, UpdateOffer } from "@/services/offer-service";
-import { Category, Experience, JobOffer, OFFER_LIMITS, OfferRequirementRequest, WorkMode, dictionaryLabel } from "@/types/offer";
+import { Category, Experience, JobOffer, OFFER_LIMITS, OfferRequirementRequest, SALARY_TYPE_OPTIONS, SalaryType, WorkMode, dictionaryLabel } from "@/types/offer";
 import { useCompanies, useOfferDictionaries } from "@/lib/use-offer-dictionaries";
 import { fetchAverageSalaries } from "@/services/offer-info-service";
 
@@ -56,7 +56,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
   const [title, setTitle] = useState(initialOffer?.title ?? "");
   const [description, setDescription] = useState(initialOffer?.description ?? "");
   const [company, setCompany] = useState(initialOffer?.company ?? "");
-  const [salary, setSalary] = useState(initialOffer ? String(initialOffer.salary) : "");
+  const [salaryMin, setSalaryMin] = useState(initialOffer?.salaryMin != null ? String(initialOffer.salaryMin) : "");
+  const [salaryMax, setSalaryMax] = useState(initialOffer?.salaryMax != null ? String(initialOffer.salaryMax) : "");
+  const [salaryType, setSalaryType] = useState<SalaryType>((initialOffer?.salaryType as SalaryType) ?? SalaryType.Gross);
   const [category, setCategory] = useState<Category>((initialOffer?.category as Category) ?? Category.Backend);
   const [experience, setExperience] = useState<Experience>((initialOffer?.experience as Experience) ?? Experience.Junior);
   const [workMode, setWorkMode] = useState<WorkMode>((initialOffer?.workMode as WorkMode) ?? WorkMode.Remote);
@@ -100,6 +102,13 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
       return;
     }
 
+    const min = salaryMin.trim() === "" ? null : Number(salaryMin);
+    const max = salaryMax.trim() === "" ? null : Number(salaryMax);
+    if (min !== null && max !== null && min > max) {
+      setError("Wynagrodzenie minimalne nie może być wyższe niż maksymalne.");
+      return;
+    }
+
     const stack = stackInput
       .split(",")
       .map((s) => s.trim())
@@ -112,7 +121,9 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
       const payload = {
         title,
         description,
-        salary: Number(salary),
+        salaryMin: min,
+        salaryMax: max,
+        salaryType,
         category,
         experience,
         workMode,
@@ -124,13 +135,15 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
         company: company.trim(),
       };
 
+      let offerId: string;
       if (isEdit) {
         await UpdateOffer(initialOffer.id, payload);
+        offerId = initialOffer.id;
       } else {
-        await CreateOffer(payload);
+        offerId = (await CreateOffer(payload)).id;
       }
 
-      router.push(redirectTo ?? (isEdit ? "/recruitment" : "/offers"));
+      router.push(redirectTo ?? `/recruitment/offers/${offerId}?${isEdit ? "updated" : "created"}=1`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : isEdit ? "Nie udało się zaktualizować oferty." : "Nie udało się utworzyć oferty.");
@@ -196,45 +209,85 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={`${id}-company`} className={labelClass}>Firma</label>
-          <input
-            id={`${id}-company`}
-            type="text"
-            required
-            maxLength={OFFER_LIMITS.company}
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            className={inputClass}
-            list={`${id}-companies`}
-            autoComplete="organization"
-          />
-          <datalist id={`${id}-companies`}>
-            {companies.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </div>
-        <div>
-          <label htmlFor={`${id}-salary`} className={labelClass}>Wynagrodzenie (PLN)</label>
-          <input
-            id={`${id}-salary`}
-            type="number"
-            required
-            min={0}
-            value={salary}
-            onChange={(e) => setSalary(e.target.value)}
-            className={inputClass}
-            aria-describedby={categoryAverage !== undefined ? `${id}-salary-hint` : undefined}
-          />
-          {categoryAverage !== undefined && (
-            <p id={`${id}-salary-hint`} className="mt-1 text-xs text-gray-600">
-              Średnio w kategorii {categoryLabel}: {Math.round(categoryAverage).toLocaleString("pl-PL")} zł
-            </p>
-          )}
-        </div>
+      <div>
+        <label htmlFor={`${id}-company`} className={labelClass}>Firma</label>
+        <input
+          id={`${id}-company`}
+          type="text"
+          required
+          maxLength={OFFER_LIMITS.company}
+          value={company}
+          onChange={(e) => setCompany(e.target.value)}
+          className={inputClass}
+          list={`${id}-companies`}
+          autoComplete="organization"
+        />
+        <datalist id={`${id}-companies`}>
+          {companies.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
       </div>
+
+      <fieldset aria-describedby={`${id}-salary-hint`}>
+        <legend className={labelClass}>Widełki wynagrodzenia (PLN / miesiąc)</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor={`${id}-salary-min`} className="block text-xs text-gray-600 mb-1">Od</label>
+            <input
+              id={`${id}-salary-min`}
+              type="number"
+              min={0}
+              step={100}
+              inputMode="numeric"
+              value={salaryMin}
+              onChange={(e) => setSalaryMin(e.target.value)}
+              className={inputClass}
+              placeholder="np. 12 000"
+            />
+          </div>
+          <div>
+            <label htmlFor={`${id}-salary-max`} className="block text-xs text-gray-600 mb-1">Do</label>
+            <input
+              id={`${id}-salary-max`}
+              type="number"
+              min={salaryMin || 0}
+              step={100}
+              inputMode="numeric"
+              value={salaryMax}
+              onChange={(e) => setSalaryMax(e.target.value)}
+              className={inputClass}
+              placeholder="np. 18 000"
+            />
+          </div>
+        </div>
+        <div role="radiogroup" aria-label="Rodzaj wynagrodzenia" className="mt-2 inline-flex rounded-lg border border-gray-300 p-0.5">
+          {SALARY_TYPE_OPTIONS.map((option) => (
+            <label
+              key={option.value}
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime-600 ${
+                salaryType === option.value ? "bg-lime-700 text-white" : "text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              <input
+                type="radio"
+                name={`${id}-salary-type`}
+                value={option.value}
+                checked={salaryType === option.value}
+                onChange={() => setSalaryType(option.value as SalaryType)}
+                className="sr-only"
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        <p id={`${id}-salary-hint`} className="mt-1 text-xs text-gray-600">
+          Zostaw puste, jeśli wynagrodzenie jest do uzgodnienia. Możesz podać tylko jedną granicę.
+          {categoryAverage !== undefined && (
+            <> Średnio w kategorii {categoryLabel}: {Math.round(categoryAverage).toLocaleString("pl-PL")} zł.</>
+          )}
+        </p>
+      </fieldset>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -377,15 +430,17 @@ export default function CreateOfferForm({ initialOffer, redirectTo }: OfferFormP
                 placeholder="Opis wymagania"
               />
               <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 text-sm text-gray-700">
+                <div className="flex items-center gap-2 text-sm text-gray-700">
                   <input
+                    id={`${id}-req-${i}-required`}
                     type="checkbox"
                     checked={req.isRequired}
                     onChange={(e) => updateRequirement(i, { isRequired: e.target.checked })}
+                    aria-label={`Wymagane – wymaganie ${i + 1}${req.name.trim() ? `: ${req.name.trim()}` : ""}`}
                     className="accent-lime-700"
                   />
-                  Wymagane
-                </label>
+                  <label htmlFor={`${id}-req-${i}-required`}>Wymagane</label>
+                </div>
                 {requirements.length > 1 && (
                   <button
                     type="button"

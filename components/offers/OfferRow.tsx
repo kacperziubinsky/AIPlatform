@@ -5,7 +5,7 @@ import Link from "next/link";
 import Icon from "@/components/ui/icon";
 import CompanyLogo from "@/components/home/CompanyLogo";
 import { CATEGORY_OPTIONS, EXPERIENCE_OPTIONS, JobOffer, dictionaryLabel } from "@/types/offer";
-import { formatSalary, isNewOffer, offerPlace, timeAgo } from "@/lib/offer-format";
+import { formatSalary, salaryPeriodLabel, isNewOffer, offerPlace, timeAgo } from "@/lib/offer-format";
 
 export default function OfferRow({ offer }: { offer: JobOffer }) {
   const [saved, setSaved] = useState(false);
@@ -68,8 +68,8 @@ export default function OfferRow({ offer }: { offer: JobOffer }) {
 
       <div className="flex items-center justify-between gap-2.5 sm:flex-col sm:items-end sm:justify-start">
         <div className="flex flex-col sm:items-end sm:gap-2.5">
-          <p className="text-lg font-bold whitespace-nowrap text-green-700">{formatSalary(offer.salary)}</p>
-          <p className="text-xs text-gray-600">netto / mies.</p>
+          <p className="text-lg font-bold whitespace-nowrap text-green-700">{formatSalary(offer)}</p>
+          {salaryPeriodLabel(offer) && <p className="text-xs text-gray-600">{salaryPeriodLabel(offer)}</p>}
         </div>
         <div className="relative z-10 flex gap-2 sm:pt-1">
           <button

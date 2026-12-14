@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DeleteOffer, fetchMyOffers } from "@/services/offer-service";
 import { JobOffer } from "@/types/offer";
+import { formatSalary, salaryPeriodLabel } from "@/lib/offer-format";
 
 function formatDate(date?: string) {
   if (!date || isNaN(Date.parse(date))) return "—";
@@ -99,7 +100,7 @@ export default function RecruitmentPage() {
                   <span className="sr-only">Okres publikacji: </span>
                   {formatDate(offer.startDate)} – {formatDate(offer.endDate)} ·{" "}
                   <span className="sr-only">Wynagrodzenie: </span>
-                  {offer.salary.toLocaleString("pl-PL")} PLN
+                  {formatSalary(offer)} {salaryPeriodLabel(offer)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-4 text-sm font-medium">
@@ -109,7 +110,7 @@ export default function RecruitmentPage() {
                 >
                   Aplikacje<span className="sr-only"> na ofertę {offer.title}</span>
                 </Link>
-                <Link href={`/offers/${offer.id}`} className="text-gray-600 hover:text-gray-800">
+                <Link href={`/recruitment/offers/${offer.id}`} className="text-gray-600 hover:text-gray-800">
                   Podgląd<span className="sr-only"> oferty {offer.title}</span>
                 </Link>
                 <Link href={`/recruitment/offers/${offer.id}/edit`} className="text-gray-600 hover:text-gray-800">

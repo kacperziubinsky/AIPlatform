@@ -117,6 +117,13 @@ export interface ChangeStatusRequest {
   note?: string;
 }
 
+export const AI_EVALUATION_COMMENT_MAX = 2000;
+
+export interface RequestAiEvaluationRequest {
+  /** Optional guidance for the AI, e.g. what to focus on during re-evaluation. */
+  comment?: string;
+}
+
 export interface CreateEvaluationRequest {
   score: number;
   comment?: string;

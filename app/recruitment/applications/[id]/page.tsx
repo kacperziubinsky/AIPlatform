@@ -10,6 +10,7 @@ import {
 } from "@/services/application-service";
 import { fetchJobOfferById } from "@/services/offer-service";
 import {
+  AI_EVALUATION_COMMENT_MAX,
   AI_STATUS_LABELS,
   allowedNextStatuses,
   isAiInProgress,
@@ -50,6 +51,7 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
   const [note, setNote] = useState("");
   const [score, setScore] = useState("");
   const [comment, setComment] = useState("");
+  const [aiComment, setAiComment] = useState("");
 
   const reload = useCallback(async () => {
     setApplication(await fetchApplicationById(id));
@@ -99,6 +101,14 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
       await addEvaluation(id, { score: value, comment: comment.trim() || undefined });
       setScore("");
       setComment("");
+    });
+  };
+
+  const handleAiEvaluation = (e: React.FormEvent) => {
+    e.preventDefault();
+    runAction(async () => {
+      await requestAiEvaluation(id, { comment: aiComment });
+      setAiComment("");
     });
   };
 
@@ -233,14 +243,40 @@ export default function RecruiterApplicationPage({ params }: ApplicationPageProp
               <p className="text-sm text-gray-600">Status jest końcowy i nie może zostać zmieniony.</p>
             )}
 
-            <button
-              type="button"
-              onClick={() => runAction(() => requestAiEvaluation(id))}
-              disabled={isBusy || aiInProgress}
-              className="bg-white border border-lime-700 text-lime-800 hover:bg-lime-50 font-medium py-2.5 px-4 rounded-lg disabled:opacity-50"
+            <form
+              onSubmit={handleAiEvaluation}
+              aria-labelledby="ai-evaluation-heading"
+              className="space-y-2 pt-4 border-t border-gray-100"
             >
-              {aiInProgress ? "Ocena AI w toku..." : "Oceń ponownie przez AI"}
-            </button>
+              <h3 id="ai-evaluation-heading" className="text-sm font-semibold text-gray-700">Ponowna ocena AI</h3>
+              <label htmlFor="ai-evaluation-comment" className="block text-sm text-gray-600">
+                Komentarz dla AI (opcjonalnie)
+              </label>
+              <textarea
+                id="ai-evaluation-comment"
+                rows={3}
+                value={aiComment}
+                maxLength={AI_EVALUATION_COMMENT_MAX}
+                onChange={(e) => setAiComment(e.target.value)}
+                disabled={aiInProgress}
+                placeholder="Np. zwróć większą uwagę na doświadczenie komercyjne z Kubernetes."
+                aria-describedby="ai-evaluation-comment-count"
+                className="w-full p-2.5 border border-gray-300 rounded-lg text-sm disabled:bg-gray-50"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="submit"
+                  disabled={isBusy || aiInProgress}
+                  className="bg-white border border-lime-700 text-lime-800 hover:bg-lime-50 font-medium py-2.5 px-4 rounded-lg disabled:opacity-50"
+                >
+                  {aiInProgress ? "Ocena AI w toku..." : "Oceń ponownie przez AI"}
+                </button>
+                <p id="ai-evaluation-comment-count" className="text-xs text-gray-600">
+                  <span className="sr-only">Wykorzystano znaków: </span>
+                  {aiComment.length}/{AI_EVALUATION_COMMENT_MAX}
+                </p>
+              </div>
+            </form>
 
             <form
               onSubmit={handleAddEvaluation}

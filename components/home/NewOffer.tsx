@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchJobOffers } from "@/services/offer-service";
-import { formatSalary, timeAgo } from "@/lib/offer-format";
+import { formatSalary, salaryTypeLabel, hasSalary, timeAgo } from "@/lib/offer-format";
 import { CATEGORY_OPTIONS, EXPERIENCE_OPTIONS, JobOffer, dictionaryLabel } from "@/types/offer";
 import { offerPlace } from "@/lib/offer-format";
 import JobCard, { JobCardData } from "./JobCard";
@@ -21,7 +21,7 @@ export function toCardData(offer: JobOffer): JobCardData {
     title: offer.title,
     company: offer.company,
     meta,
-    salary: formatSalary(offer.salary),
+    salary: hasSalary(offer) ? `${formatSalary(offer)} ${salaryTypeLabel(offer.salaryType)}` : formatSalary(offer),
     tags: (offer.stack ?? []).slice(0, 3),
     postedAgo: timeAgo(offer.createdOn),
   };
