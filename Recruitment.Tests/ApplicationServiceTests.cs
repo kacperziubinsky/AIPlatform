@@ -261,7 +261,7 @@ public class ApplicationServiceTests
         await using var db = CreateDb();
         var application = await TestData.SeedApplicationAsync(db, aiStatus: AiEvaluationStatus.Failed, aiAttempts: 5);
 
-        var result = await CreateService(db).RequestAiEvaluationAsync(application.RecruiterId!.Value, application.Id);
+        var result = await CreateService(db).RequestAiEvaluationAsync(application.RecruiterId!.Value, application.Id, application.AiComment);
 
         Assert.True(result);
         var saved = await db.Applications.FindAsync(application.Id);
@@ -275,7 +275,7 @@ public class ApplicationServiceTests
         await using var db = CreateDb();
         var application = await TestData.SeedApplicationAsync(db);
 
-        var result = await CreateService(db).RequestAiEvaluationAsync(Guid.NewGuid(), application.Id);
+        var result = await CreateService(db).RequestAiEvaluationAsync(Guid.NewGuid(), application.Id, application.AiComment);
 
         Assert.False(result);
     }

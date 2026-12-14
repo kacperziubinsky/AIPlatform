@@ -214,9 +214,9 @@ public class ApplicationsControllerTests
     [Fact]
     public async Task RequestAiEvaluation_Valid_Returns202()
     {
-        _service.Setup(s => s.RequestAiEvaluationAsync(It.IsAny<Guid>(), It.IsAny<Guid>())).ReturnsAsync(true);
+        _service.Setup(s => s.RequestAiEvaluationAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), null)).ReturnsAsync(true);
 
-        var result = await CreateApplicationsController(Guid.NewGuid()).RequestAiEvaluationAsync(Guid.NewGuid());
+        var result = await CreateApplicationsController(Guid.NewGuid()).RequestAiEvaluationAsync(Guid.NewGuid(), null);
 
         Assert.IsType<AcceptedResult>(result);
     }
@@ -224,7 +224,7 @@ public class ApplicationsControllerTests
     [Fact]
     public async Task RequestAiEvaluation_Missing_Returns404()
     {
-        var result = await CreateApplicationsController(Guid.NewGuid()).RequestAiEvaluationAsync(Guid.NewGuid());
+        var result = await CreateApplicationsController(Guid.NewGuid()).RequestAiEvaluationAsync(Guid.NewGuid(), null);
 
         Assert.IsType<NotFoundResult>(result);
     }

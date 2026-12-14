@@ -107,7 +107,7 @@ public class AiEvaluationService : IAiEvaluationService
                 offer.Description,
                 offer.Experience.ToString(),
                 requirements.Select(r => new AiRequirementDto(r.Id, r.Name, r.Description)).ToList()),
-            AiCandidateDto.FromParsedCv(cv.Data.Value)), ct);
+            AiCandidateDto.FromParsedCv(cv.Data.Value), application.AiComment), ct);
 
         var answers = result.Assessments.ToDictionary(a => a.RequirementId);
 

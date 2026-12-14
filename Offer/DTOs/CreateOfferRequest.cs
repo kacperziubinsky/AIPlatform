@@ -15,7 +15,9 @@ public record CreateOfferRequest
     public required WorkMode WorkMode { get; set; }
     [MaxLength(OfferLimits.LocationMaxLength)]
     public string? Location { get; set; }
-    public decimal Salary { get; set; }
+    public decimal? SalaryMin { get; set; }
+    public decimal? SalaryMax { get; set; }
+    public SalaryType SalaryType { get; set; } = SalaryType.Gross;
     [Required]
     public Category Category { get; set; }
     public List<String> Stack { get; set; } = new List<string>();

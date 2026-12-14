@@ -9,6 +9,9 @@ public class EvaluationRequest
 
     [Required]
     public EvaluationCandidate Candidate { get; set; } = new();
+    
+    [MaxLength(2000)]
+    public string? Comment { get; set; }
 }
 
 public class EvaluationOffer

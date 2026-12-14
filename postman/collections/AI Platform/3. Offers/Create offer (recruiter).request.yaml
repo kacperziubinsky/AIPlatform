@@ -13,7 +13,9 @@ body:
     {
       "title": "Senior .NET Developer {{runId}}",
       "description": "Rozwój mikroserwisów w .NET z bazą PostgreSQL.",
-      "salary": 20000,
+      "salaryMin": 15000,
+      "salaryMax": 20000,
+      "salaryType": 0,
       "category": 1,
       "experience": 3,
       "stack": ["C#", ".NET", "PostgreSQL", "Kubernetes"],

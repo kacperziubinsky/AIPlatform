@@ -218,13 +218,14 @@ public class ApplicationService : IApplicationService
         return ToEvaluationResponse(evaluation);
     }
 
-    public async Task<bool> RequestAiEvaluationAsync(Guid recruiterId, Guid applicationId)
+    public async Task<bool> RequestAiEvaluationAsync(Guid recruiterId, Guid applicationId, string? comment)
     {
         var application = await FindOwnedAsync(recruiterId, applicationId);
 
         if (application is null)
             return false;
 
+        application.AiComment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
         application.AiStatus = AiEvaluationStatus.Pending;
         application.AiAttempts = 0;
         application.AiError = null;

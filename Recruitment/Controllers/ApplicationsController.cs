@@ -116,13 +116,13 @@ public class ApplicationsController : ControllerBase
 
     [HttpPost("applications/{id:guid}/ai-evaluation")]
     [Authorize(Roles = "Recruiter")]
-    public async Task<IActionResult> RequestAiEvaluationAsync(Guid id)
+    public async Task<IActionResult> RequestAiEvaluationAsync(Guid id, [FromBody] RequestAiEvaluationRequest? request)
     {
         var userId = User.GetUserId();
         if (userId is null)
             return Unauthorized();
 
-        var requested = await _applicationService.RequestAiEvaluationAsync(userId.Value, id);
+        var requested = await _applicationService.RequestAiEvaluationAsync(userId.Value, id, request?.Comment);
         return requested ? Accepted() : NotFound();
     }
 

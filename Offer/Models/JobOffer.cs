@@ -6,7 +6,10 @@ public class JobOffer
     public Guid Id { get; set; }
     public required string Title { get; set; }
     public required string Description { get; set; }
-    public decimal Salary { get; set; }
+    public decimal? SalaryMin { get; set; }
+    public decimal? SalaryMax { get; set; }
+    public SalaryType SalaryType { get; set; } = SalaryType.Gross;
+
     public Category Category { get; set; }
     public List<string> Stack { get; set; } = new();
     public Experience Experience { get; set; }

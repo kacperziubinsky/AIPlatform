@@ -37,7 +37,7 @@ public record CvDto
     public JsonElement? Data { get; init; }
 }
 
-public record AiEvaluationRequest(AiOfferDto Offer, AiCandidateDto Candidate);
+public record AiEvaluationRequest(AiOfferDto Offer, AiCandidateDto Candidate, string? Comment = null);
 
 public record AiCandidateDto(JsonElement Skills, JsonElement WorkHistory, JsonElement Education, JsonElement Languages)
 {

@@ -105,6 +105,9 @@ namespace Recruitment.Migrations
                     b.Property<int>("AiAttempts")
                         .HasColumnType("integer");
 
+                    b.Property<string>("AiComment")
+                        .HasColumnType("text");
+
                     b.Property<string>("AiError")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");

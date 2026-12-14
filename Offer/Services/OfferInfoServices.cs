@@ -15,7 +15,6 @@ public class OfferInfoServices : IOfferInfoService
         _dbContext = dbContext;
     }
 
-    // Same visibility rules as the public offer list: not soft-deleted (global query filter) and not expired.
     private IQueryable<JobOffer> ActiveOffers()
     {
         var now = DateTime.UtcNow;
@@ -45,9 +44,13 @@ public class OfferInfoServices : IOfferInfoService
     public async Task<Dictionary<string, decimal>> GetAvgSalary()
     {
         var categories = await ActiveOffers()
-            .Where(o => o.Salary > 0)
+            .Where(o => o.SalaryMin > 0 || o.SalaryMax > 0)
             .GroupBy(o => o.Category)
-            .Select(g => new { Category = g.Key, AvgSalary = g.Average(o => o.Salary) })
+            .Select(g => new
+            {
+                Category = g.Key,
+                AvgSalary = g.Average(o => ((o.SalaryMin ?? o.SalaryMax)!.Value + (o.SalaryMax ?? o.SalaryMin)!.Value) / 2)
+            })
             .ToListAsync();
 
         return categories.ToDictionary(o => o.Category.GetDisplayName(), o => Math.Round(o.AvgSalary, 2));

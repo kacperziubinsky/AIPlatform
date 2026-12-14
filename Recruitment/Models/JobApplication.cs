@@ -20,6 +20,7 @@ public class JobApplication
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Submitted;
 
     public AiEvaluationStatus AiStatus { get; set; } = AiEvaluationStatus.Pending;
+    public string? AiComment { get; set; }
     public int? AiScore { get; set; }
     public int AiAttempts { get; set; }
     public string? AiError { get; set; }

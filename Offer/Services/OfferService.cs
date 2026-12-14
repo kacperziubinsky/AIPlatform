@@ -18,6 +18,7 @@ public class OfferService : IOfferService
     public async Task<OfferResponse> CreateOfferAsync(CreateOfferRequest request, Guid userId)
     {
         ValidateOfferData(request.Title, request.Description, request.Company, request.Location, request.Category, request.Experience, request.WorkMode, request.StartDate, request.EndDate, validateStartDate: true);
+        ValidateSalary(request.SalaryMin, request.SalaryMax, request.SalaryType);
 
         var offer = new JobOffer
         {
@@ -25,7 +26,9 @@ public class OfferService : IOfferService
             AuthorId = userId,
             Title = request.Title,
             Description = request.Description,
-            Salary = request.Salary,
+            SalaryMin = request.SalaryMin,
+            SalaryMax = request.SalaryMax,
+            SalaryType = request.SalaryType,
             Category = request.Category,
             Stack = request.Stack ?? new List<string>(),
             Requirements = MapRequirements(request.Requirements),
@@ -89,10 +92,10 @@ public class OfferService : IOfferService
         }
 
         if (filter.MinSalary.HasValue)
-            query = query.Where(o => o.Salary >= filter.MinSalary.Value);
+            query = query.Where(o => (o.SalaryMax ?? o.SalaryMin) >= filter.MinSalary.Value);
 
         if (filter.MaxSalary.HasValue)
-            query = query.Where(o => o.Salary <= filter.MaxSalary.Value);
+            query = query.Where(o => (o.SalaryMin ?? o.SalaryMax) <= filter.MaxSalary.Value);
 
         var total = await query.CountAsync();
 
@@ -107,7 +110,9 @@ public class OfferService : IOfferService
                 AuthorId = o.AuthorId,
                 Title = o.Title,
                 Description = o.Description,
-                Salary = o.Salary,
+                SalaryMin = o.SalaryMin,
+                SalaryMax = o.SalaryMax,
+                SalaryType = o.SalaryType,
                 Category = o.Category,
                 Stack = o.Stack,
                 Experience = o.Experience,
@@ -167,10 +172,13 @@ public class OfferService : IOfferService
 
         var startDateChanged = request.StartDate.Date != offer.StartDate.Date;
         ValidateOfferData(request.Title, request.Description, request.Company, request.Location, request.Category, request.Experience, request.WorkMode, request.StartDate, request.EndDate, validateStartDate: startDateChanged);
+        ValidateSalary(request.SalaryMin, request.SalaryMax, request.SalaryType);
 
         offer.Title = request.Title;
         offer.Description = request.Description;
-        offer.Salary = request.Salary;
+        offer.SalaryMin = request.SalaryMin;
+        offer.SalaryMax = request.SalaryMax;
+        offer.SalaryType = request.SalaryType;
         offer.Category = request.Category;
         offer.Stack = request.Stack ?? new List<string>();
         offer.Requirements = MapRequirements(request.Requirements);
@@ -216,6 +224,18 @@ public class OfferService : IOfferService
 
         await _dbContext.SaveChangesAsync();
         return offers.Count;
+    }
+
+    private static void ValidateSalary(decimal? min, decimal? max, SalaryType type)
+    {
+        if (min < 0 || max < 0)
+            throw new ArgumentException("Salary cannot be negative.");
+
+        if (min > max)
+            throw new ArgumentException("Minimum salary cannot be greater than maximum salary.");
+
+        if (!Enum.IsDefined(type))
+            throw new ArgumentException("Invalid salary type specified.");
     }
 
     private static void ValidateOfferData(string title, string description, string? company, string? location, object category, object experience, WorkMode workMode, DateTime startDate, DateTime endDate, bool validateStartDate)
@@ -292,7 +312,9 @@ public class OfferService : IOfferService
             AuthorId = offer.AuthorId,
             Title = offer.Title,
             Description = offer.Description,
-            Salary = offer.Salary,
+            SalaryMin = offer.SalaryMin,
+            SalaryMax = offer.SalaryMax,
+            SalaryType = offer.SalaryType,
             Category = offer.Category,
             Experience = offer.Experience,
             WorkMode = offer.WorkMode,

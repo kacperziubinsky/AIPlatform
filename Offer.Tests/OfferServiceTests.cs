@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Offer.Data;
 using Offer.DTOs;
 using Offer.Models;
+using Offer.Models.Enums;
 using Offer.Services;
 
 namespace Offer.Tests;
@@ -389,14 +390,62 @@ public class OfferServiceTests
     public async Task GetOffers_FilterBySalaryRange()
     {
         await using var db = CreateDb();
-        await TestData.SeedOfferAsync(db, title: "niska", salary: 3000);
-        await TestData.SeedOfferAsync(db, title: "średnia", salary: 8000);
-        await TestData.SeedOfferAsync(db, title: "wysoka", salary: 20000);
+        await TestData.SeedOfferAsync(db, title: "niska", salaryMin: 2000, salaryMax: 4000);
+        await TestData.SeedOfferAsync(db, title: "średnia", salaryMin: 6000, salaryMax: 9000);
+        await TestData.SeedOfferAsync(db, title: "wysoka", salaryMin: 15000, salaryMax: 20000);
 
         var result = await new OfferService(db)
             .GetOffersAsync(new OfferFilterRequest { MinSalary = 5000, MaxSalary = 10000 });
 
         Assert.Equal("średnia", Assert.Single(result.Items).Title);
+    }
+
+    [Fact]
+    public async Task GetOffers_FilterBySalary_MatchesOverlappingRanges()
+    {
+        await using var db = CreateDb();
+        await TestData.SeedOfferAsync(db, title: "nachodzi", salaryMin: 8000, salaryMax: 12000);
+        await TestData.SeedOfferAsync(db, title: "tylko od", salaryMin: 11000, salaryMax: null);
+        await TestData.SeedOfferAsync(db, title: "za niska", salaryMin: 5000, salaryMax: 9000);
+
+        var result = await new OfferService(db)
+            .GetOffersAsync(new OfferFilterRequest { MinSalary = 10000 });
+
+        Assert.Equal(["nachodzi", "tylko od"], result.Items.Select(o => o.Title).Order().ToList());
+    }
+
+    [Fact]
+    public async Task CreateOffer_SalaryRange_IsSavedWithType()
+    {
+        await using var db = CreateDb();
+
+        var result = await new OfferService(db).CreateOfferAsync(
+            TestData.CreateRequest(salaryMin: 12000, salaryMax: 18000, salaryType: SalaryType.Net), Guid.NewGuid());
+
+        Assert.Equal(12000, result.SalaryMin);
+        Assert.Equal(18000, result.SalaryMax);
+        Assert.Equal(SalaryType.Net, result.SalaryType);
+    }
+
+    [Theory]
+    [InlineData(20000, 10000)]
+    [InlineData(-1, 10000)]
+    [InlineData(null, -5)]
+    public async Task CreateOffer_InvalidSalary_Throws(int? min, int? max)
+    {
+        await using var db = CreateDb();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => new OfferService(db)
+            .CreateOfferAsync(TestData.CreateRequest(salaryMin: min, salaryMax: max), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task CreateOffer_InvalidSalaryType_Throws()
+    {
+        await using var db = CreateDb();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => new OfferService(db)
+            .CreateOfferAsync(TestData.CreateRequest(salaryType: (SalaryType)99), Guid.NewGuid()));
     }
 
     [Fact]

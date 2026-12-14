@@ -13,8 +13,9 @@ public class OfferInfoServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static async Task SeedExpiredAsync(OfferDbContext db, string company, Category category, int salary = 10000) =>
-        await TestData.SeedOfferAsync(db, company: company, category: category, salary: salary,
+    private static async Task SeedExpiredAsync(OfferDbContext db, string company, Category category,
+        decimal? salaryMin = 10000, decimal? salaryMax = 15000) =>
+        await TestData.SeedOfferAsync(db, company: company, category: category, salaryMin: salaryMin, salaryMax: salaryMax,
             start: DateTime.UtcNow.AddDays(-10), end: DateTime.UtcNow.AddDays(-1));
 
     [Fact]
@@ -60,17 +61,40 @@ public class OfferInfoServiceTests
     }
 
     [Fact]
-    public async Task GetAvgSalary_AveragesPositiveSalariesOfActiveOffers()
+    public async Task GetAvgSalary_AveragesRangeMidpointsOfActiveOffers()
     {
         await using var db = CreateDb();
-        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salary: 10000);
-        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salary: 15001);
-        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salary: 0);
-        await SeedExpiredAsync(db, "Old", TestData.CategoryA, salary: 90000);
+        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salaryMin: 10000, salaryMax: 20000); // 15000
+        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salaryMin: 20001, salaryMax: 30000); // 25000.5
+        await SeedExpiredAsync(db, "Old", TestData.CategoryA, salaryMin: 90000, salaryMax: 90000);
 
         var salaries = await new OfferInfoServices(db).GetAvgSalary();
 
-        Assert.Equal(12500.5m, Assert.Single(salaries).Value);
+        Assert.Equal(20000.25m, Assert.Single(salaries).Value);
+    }
+
+    [Fact]
+    public async Task GetAvgSalary_OneSidedRange_UsesTheGivenValue()
+    {
+        await using var db = CreateDb();
+        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salaryMin: 10000, salaryMax: null);
+        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salaryMin: null, salaryMax: 20000);
+
+        var salaries = await new OfferInfoServices(db).GetAvgSalary();
+
+        Assert.Equal(15000m, Assert.Single(salaries).Value);
+    }
+
+    [Fact]
+    public async Task GetAvgSalary_SkipsOffersWithoutSalary()
+    {
+        await using var db = CreateDb();
+        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salaryMin: 10000, salaryMax: 10000);
+        await TestData.SeedOfferAsync(db, category: TestData.CategoryA, salaryMin: null, salaryMax: null);
+
+        var salaries = await new OfferInfoServices(db).GetAvgSalary();
+
+        Assert.Equal(10000m, Assert.Single(salaries).Value);
     }
 
     [Fact]

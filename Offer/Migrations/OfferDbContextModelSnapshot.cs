@@ -58,8 +58,14 @@ namespace Offer.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<decimal>("Salary")
+                    b.Property<decimal?>("SalaryMax")
                         .HasColumnType("numeric");
+
+                    b.Property<decimal?>("SalaryMin")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("SalaryType")
+                        .HasColumnType("integer");
 
                     b.PrimitiveCollection<List<string>>("Stack")
                         .IsRequired()

@@ -23,3 +23,5 @@ public record CreateEvaluationRequest
     [Range(0, 100)] public int Score { get; init; }
     [MaxLength(2000)] public string? Comment { get; init; }
 }
+
+public record RequestAiEvaluationRequest([property: MaxLength(2000)] string? Comment);

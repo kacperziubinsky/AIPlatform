@@ -13,7 +13,9 @@ body:
     {
       "title": "Senior .NET Developer {{runId}}",
       "description": "Rozwój mikroserwisów w .NET z bazą PostgreSQL.",
-      "salary": 22000,
+      "salaryMin": 18000,
+      "salaryMax": 22000,
+      "salaryType": 0,
       "category": 1,
       "experience": 3,
       "stack": ["C#", ".NET", "PostgreSQL", "Kubernetes"],
@@ -36,4 +38,4 @@ scripts:
     language: text/javascript
     code: |-
       pm.test("Status 200", () => pm.response.to.have.status(200));
-      pm.test("Salary updated", () => pm.expect(pm.response.json().salary).to.eql(22000));
+      pm.test("Salary updated", () => pm.expect(pm.response.json().salaryMax).to.eql(22000));

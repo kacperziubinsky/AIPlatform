@@ -1,6 +1,7 @@
 using CategoryEnum = Offer.Models.Enums.Category;
 using ExperienceEnum = Offer.Models.Enums.Experience;
 using WorkModeEnum = Offer.Models.Enums.WorkMode;
+using SalaryTypeEnum = Offer.Models.Enums.SalaryType;
 
 using Offer.Data;
 using Offer.DTOs;
@@ -29,14 +30,19 @@ public static class TestData
         List<Requirement>? requirements = null,
         List<string>? stack = null,
         WorkModeEnum workMode = WorkModeEnum.Remote,
-        string? location = null) => new()
+        string? location = null,
+        decimal? salaryMin = 10000,
+        decimal? salaryMax = 15000,
+        SalaryTypeEnum salaryType = SalaryTypeEnum.Gross) => new()
     {
         Title = title,
         Description = description,
         Company = company,
         WorkMode = workMode,
         Location = location,
-        Salary = 10000,
+        SalaryMin = salaryMin,
+        SalaryMax = salaryMax,
+        SalaryType = salaryType,
         Category = category ?? CategoryA,
         Experience = experience ?? ExperienceA,
         StartDate = start ?? DateTime.UtcNow.AddDays(1),
@@ -63,7 +69,8 @@ public static class TestData
         Company = company,
         WorkMode = workMode,
         Location = location,
-        Salary = 10000,
+        SalaryMin = 10000,
+        SalaryMax = 15000,
         Category = category ?? CategoryA,
         Experience = experience ?? ExperienceA,
         StartDate = start ?? DateTime.UtcNow.AddDays(1),
@@ -79,7 +86,8 @@ public static class TestData
         Title = "Backend dev",
         Description = "Opis",
         Company = "ACME",
-        Salary = 10000,
+        SalaryMin = 10000,
+        SalaryMax = 15000,
         Category = CategoryA,
         Experience = ExperienceA,
         Stack = new List<string>(),
@@ -98,7 +106,8 @@ public static class TestData
         DateTime? createdOn = null,
         CategoryEnum? category = null,
         ExperienceEnum? experience = null,
-        int salary = 10000,
+        decimal? salaryMin = 10000,
+        decimal? salaryMax = 15000,
         string? company = "ACME")
     {
         var offer = new JobOffer
@@ -108,7 +117,8 @@ public static class TestData
             Title = title,
             Description = "Opis",
             Company = company,
-            Salary = salary,
+            SalaryMin = salaryMin,
+            SalaryMax = salaryMax,
             Category = category ?? CategoryA,
             Experience = experience ?? ExperienceA,
             Stack = new List<string>(),

@@ -33,6 +33,9 @@ public static class TestData
         CvId = cvId ?? Guid.NewGuid(),
         CoverLetter = "Chętnie dołączę."
     };
+    
+    public static RequestAiEvaluationRequest AiEvaluationTriggerRequest(string? comment = "Sprawdź doświadczenie w mikroserwisach") =>
+        new(comment);
 
     public static ChangeStatusRequest StatusRequest(ApplicationStatus status = ApplicationStatus.InReview) => new()
     {
@@ -97,6 +100,7 @@ public static class TestData
         AiEvaluationStatus aiStatus = AiEvaluationStatus.Pending,
         int? aiScore = null,
         int aiAttempts = 0,
+        string? aiComment = "Focus on microservices experience",
         string? coverLetter = null,
         DateTime? createdAt = null)
     {
@@ -114,6 +118,7 @@ public static class TestData
             AiStatus = aiStatus,
             AiScore = aiScore,
             AiAttempts = aiAttempts,
+            AiComment = aiComment,
             CreatedAt = createdAt ?? DateTime.UtcNow,
             UpdatedAt = createdAt ?? DateTime.UtcNow
         };

@@ -610,7 +610,7 @@
             "url": "{{baseUrl}}/offer/offers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salary\": 20000,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
+              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salaryMin\": 15000,\n  \"salaryMax\": 20000,\n  \"salaryType\": 0,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -653,7 +653,7 @@
             "url": "{{baseUrl}}/offer/offers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salary\": 20000,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
+              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salaryMin\": 15000,\n  \"salaryMax\": 20000,\n  \"salaryType\": 0,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -700,7 +700,7 @@
             "url": "{{baseUrl}}/offer/offers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salary\": 20000,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"2020-01-01T00:00:00Z\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
+              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salaryMin\": 15000,\n  \"salaryMax\": 20000,\n  \"salaryType\": 0,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"2020-01-01T00:00:00Z\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -747,7 +747,7 @@
             "url": "{{baseUrl}}/offer/offers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salary\": 20000,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
+              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salaryMin\": 15000,\n  \"salaryMax\": 20000,\n  \"salaryType\": 0,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -841,7 +841,7 @@
             "url": "{{baseUrl}}/offer/offers/{{offerId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salary\": 20000,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
+              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salaryMin\": 15000,\n  \"salaryMax\": 20000,\n  \"salaryType\": 0,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -888,7 +888,7 @@
             "url": "{{baseUrl}}/offer/offers/{{offerId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salary\": 22000,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
+              "raw": "{\n  \"title\": \"Senior .NET Developer {{runId}}\",\n  \"description\": \"Rozwój mikroserwisów w .NET z bazą PostgreSQL.\",\n  \"salaryMin\": 18000,\n  \"salaryMax\": 22000,\n  \"salaryType\": 0,\n  \"category\": 1,\n  \"experience\": 3,\n  \"stack\": [\"C#\", \".NET\", \"PostgreSQL\", \"Kubernetes\"],\n  \"requirements\": [\n    { \"name\": \"C# / .NET\", \"description\": \"Commercial backend experience in .NET\", \"weight\": 5, \"isRequired\": true },\n    { \"name\": \"PostgreSQL\", \"description\": \"Designing schemas and queries\", \"weight\": 3, \"isRequired\": false },\n    { \"name\": \"Kubernetes\", \"description\": \"Deploying services to a cluster\", \"weight\": 1, \"isRequired\": false }\n  ],\n  \"startDate\": \"{{offerStart}}\",\n  \"endDate\": \"{{offerEnd}}\",\n  \"company\": \"Test Corp Sp. z o.o.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -913,7 +913,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Salary updated\", () => pm.expect(pm.response.json().salary).to.eql(22000));"
+                  "pm.test(\"Salary updated\", () => pm.expect(pm.response.json().salaryMax).to.eql(22000));"
                 ]
               }
             }

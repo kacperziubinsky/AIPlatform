@@ -9,7 +9,9 @@ public record OfferResponse
     public Guid AuthorId { get; init; }
     public required string Title { get; init; }
     public required string Description { get; init; }
-    public decimal Salary { get; init; }
+    public decimal? SalaryMin { get; init; }
+    public decimal? SalaryMax { get; init; }
+    public SalaryType SalaryType { get; init; }
     public Category Category { get; init; }
     public List<string> Stack { get; init; } = new();
     public Experience Experience { get; init; }

@@ -13,7 +13,7 @@ public interface IApplicationService
     Task<CandidateResponse?> GetCandidateAsync(Guid recruiterId, Guid applicationId, CancellationToken ct = default);
     Task<CvFileDto?> GetCvFileAsync(Guid recruiterId, Guid applicationId, CancellationToken ct = default);
     Task<bool> ChangeStatusAsync(Guid recruiterId, Guid applicationId, ChangeStatusRequest request);
-    Task<bool> RequestAiEvaluationAsync(Guid recruiterId, Guid applicationId);
+    Task<bool> RequestAiEvaluationAsync(Guid recruiterId, Guid applicationId, string? comment);
     Task<EvaluationResponse?> AddEvaluationAsync(Guid recruiterId, Guid applicationId, CreateEvaluationRequest request);
 
     Task<List<Guid>> GetApplicantIdsAsync(Guid recruiterId);
