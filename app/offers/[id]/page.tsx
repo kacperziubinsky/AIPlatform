@@ -6,6 +6,7 @@ import Icon from "@/components/ui/icon";
 import CompanyLogo from "@/components/home/CompanyLogo";
 import JobCard from "@/components/home/JobCard";
 import { toCardData } from "@/components/home/NewOffer";
+import CvAnalysisCard from "@/components/offers/CvAnalysisCard";
 import CreateApplicationModal from "@/components/modals/CreateApplicationModal";
 import { fetchJobOfferById, fetchJobOffers } from "@/services/offer-service";
 import { fetchUserCV } from "@/services/cv-service";
@@ -376,6 +377,7 @@ function OfferContent({ id }: { id: string }) {
 
         <aside className="flex flex-col gap-5 lg:w-[400px] lg:shrink-0">
           <ApplyCard offer={offer} onApply={() => setIsApplyOpen(true)} />
+          <CvAnalysisCard key={offer.id} offerId={offer.id} />
 
           <div className="flex flex-col gap-4 rounded-[20px] border border-gray-300 bg-white p-6">
             <div className="flex items-center gap-3">

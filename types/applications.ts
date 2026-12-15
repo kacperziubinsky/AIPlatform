@@ -117,6 +117,16 @@ export interface ChangeStatusRequest {
   note?: string;
 }
 
+/** The API caps the whole multipart request at 10 MB, so leave room for its overhead. */
+export const CV_ANALYSIS_MAX_MB = 9;
+
+export interface CvAnalysis {
+  score: number;
+  strengths: string[];
+  weaknesses: string[];
+  improvements: string[];
+}
+
 export const AI_EVALUATION_COMMENT_MAX = 2000;
 
 export interface RequestAiEvaluationRequest {

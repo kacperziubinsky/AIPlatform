@@ -4,6 +4,7 @@ import {
   CreateApplication,
   CreatedApplication,
   CreateEvaluationRequest,
+  CvAnalysis,
   Evaluation,
   MyApplication,
   RecruiterApplication,
@@ -117,6 +118,35 @@ export async function requestAiEvaluation(id: string, data: RequestAiEvaluationR
   if (!response.ok) {
     throw await readApiError(response, "Nie udało się zlecić oceny AI.");
   }
+}
+
+export async function analyseCv(offerId: string, file: File, signal?: AbortSignal): Promise<CvAnalysis> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await request(`/offers/${offerId}/cv-analysis`, { method: "POST", body: formData, signal });
+
+  if (response.status === 400) {
+    throw new Error("Nie udało się odczytać CV. Sprawdź, czy plik nie jest uszkodzony i zawiera tekst, a nie skan.");
+  }
+
+  if (response.status === 404) {
+    throw new Error("Oferta nie jest już dostępna.");
+  }
+
+  if (response.status === 413) {
+    throw new Error("Plik jest za duży.");
+  }
+
+  if (response.status >= 500) {
+    throw new Error("Analiza AI jest chwilowo niedostępna. Spróbuj ponownie później.");
+  }
+
+  if (!response.ok) {
+    throw await readApiError(response, "Nie udało się przeanalizować CV.");
+  }
+
+  return response.json();
 }
 
 export async function addEvaluation(id: string, data: CreateEvaluationRequest): Promise<Evaluation> {
