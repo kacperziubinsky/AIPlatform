@@ -11,12 +11,15 @@ public class ApplicationService : IApplicationService
     private readonly RecruitmentDbContext _context;
     private readonly IOfferServiceClient _offers;
     private readonly IUserServiceClient _users;
+    private readonly IAiServiceClient _ai;
 
-    public ApplicationService(RecruitmentDbContext context, IOfferServiceClient offers, IUserServiceClient users)
+    public ApplicationService(RecruitmentDbContext context, IOfferServiceClient offers, IUserServiceClient users,
+        IAiServiceClient ai)
     {
         _context = context;
         _offers = offers;
         _users = users;
+        _ai = ai;
     }
 
     public async Task<ApplicationResponse?> CreateAsync(Guid applicantId, CreateApplicationRequest request)
@@ -234,6 +237,12 @@ public class ApplicationService : IApplicationService
 
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<CvAnalysisResponse?> AnalyseCvAsync(Guid offerId, IFormFile file, CancellationToken ct = default)
+    {
+        var offer = await _offers.GetOfferAsync(offerId, ct: ct);
+        return offer is null ? null : await _ai.AnalyseCvAsync(offer, file, ct);
     }
 
     public async Task<List<Guid>> GetApplicantIdsAsync(Guid recruiterId) =>

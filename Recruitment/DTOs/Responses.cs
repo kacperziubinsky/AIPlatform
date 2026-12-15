@@ -64,6 +64,12 @@ public record RequirementAssessmentResponse(
     MatchLevel Level,
     string? Evidence);
 
+public record CvAnalysisResponse(
+    int Score,
+    List<string> Strengths,
+    List<string> Weaknesses,
+    List<string> Improvements);
+
 public record CandidateResponse(
     Guid ApplicantId,
     UserProfileDto? Profile,

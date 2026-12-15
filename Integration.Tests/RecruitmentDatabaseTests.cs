@@ -31,7 +31,7 @@ public class RecruitmentDatabaseTests(PostgresFixture pg)
         var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
         {
             await using var ctx = PostgresFixture.Reopen(db, New);
-            return await new ApplicationService(ctx, offers.Object, users.Object).CreateAsync(applicant, request);
+            return await new ApplicationService(ctx, offers.Object, users.Object, Mock.Of<IAiServiceClient>()).CreateAsync(applicant, request);
         }));
 
         Assert.Single(results, r => r is not null);
@@ -50,7 +50,7 @@ public class RecruitmentDatabaseTests(PostgresFixture pg)
         var users = new Mock<IUserServiceClient>();
         users.Setup(u => u.GetCvAsync(applicant, It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
              .ReturnsAsync(new CvDto { ParseStatus = "Completed" });
-        var created = await new ApplicationService(db, offers.Object, users.Object)
+        var created = await new ApplicationService(db, offers.Object, users.Object, Mock.Of<IAiServiceClient>())
             .CreateAsync(applicant, new CreateApplicationRequest { OfferId = offer.Id, CvId = Guid.NewGuid() });
 
         var claims = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
@@ -80,14 +80,14 @@ public class RecruitmentDatabaseTests(PostgresFixture pg)
         var users = new Mock<IUserServiceClient>();
         users.Setup(u => u.GetCvAsync(applicant, It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
              .ReturnsAsync(new CvDto { ParseStatus = "Completed" });
-        var service = new ApplicationService(db, offers.Object, users.Object);
+        var service = new ApplicationService(db, offers.Object, users.Object, Mock.Of<IAiServiceClient>());
 
         var created = await service.CreateAsync(applicant, new CreateApplicationRequest { OfferId = offer.Id, CvId = Guid.NewGuid() });
         await service.ChangeStatusAsync(recruiter, created!.Id, new ChangeStatusRequest { Status = ApplicationStatus.InReview, Note = "ok" });
         await service.ChangeStatusAsync(recruiter, created.Id, new ChangeStatusRequest { Status = ApplicationStatus.Rejected });
 
         await using var fresh = PostgresFixture.Reopen(db, New);
-        var history = (await new ApplicationService(fresh, offers.Object, users.Object).GetByIdAsync(recruiter, created.Id))!.History;
+        var history = (await new ApplicationService(fresh, offers.Object, users.Object, Mock.Of<IAiServiceClient>()).GetByIdAsync(recruiter, created.Id))!.History;
 
         Assert.Equal(
             [ApplicationStatus.Submitted, ApplicationStatus.InReview, ApplicationStatus.Rejected],

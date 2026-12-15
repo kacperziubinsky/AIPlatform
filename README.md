@@ -222,6 +222,7 @@ Pozostałe endpointy można testować za pomocą PowerShella, Postmana lub plik�
 | GET | `/offer/offers`, `/offer/offers/{id}` | wszyscy |
 | POST / PUT / DELETE | `/offer/offers`, `/offer/offers/{id}` | Recruiter (autor oferty) |
 | POST | `/recruitment/api/applications` | Applicant |
+| POST | `/recruitment/api/offers/{offerId}/cv-analysis` (analiza CV pod ofertę, nic nie jest zapisywane) | Applicant |
 | GET | `/recruitment/api/applications/me` | Applicant |
 | DELETE | `/recruitment/api/applications/{id}` (wycofanie) | Applicant |
 | GET | `/recruitment/api/offers/{offerId}/applications` | Recruiter |

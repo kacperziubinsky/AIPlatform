@@ -13,6 +13,7 @@ builder.Services.AddSingleton<LlmReasoningSupport>();
 builder.Services.AddHttpClient<LlmClient>(c => c.Timeout = TimeSpan.FromMinutes(15));
 builder.Services.AddScoped<CvParser>();
 builder.Services.AddScoped<CandidateEvaluator>();
+builder.Services.AddScoped<OfferAnalyser>();
 
 var app = builder.Build();
 

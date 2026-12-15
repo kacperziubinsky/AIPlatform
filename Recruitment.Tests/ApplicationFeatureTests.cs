@@ -20,7 +20,7 @@ public class ApplicationFeatureTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private ApplicationService CreateService(RecruitmentDbContext db) => new(db, _offers.Object, _users.Object);
+    private ApplicationService CreateService(RecruitmentDbContext db) => new(db, _offers.Object, _users.Object, Mock.Of<IAiServiceClient>());
 
     [Fact]
     public async Task Create_RecordsSubmittedInHistory()

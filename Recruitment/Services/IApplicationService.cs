@@ -5,6 +5,7 @@ namespace Recruitment.Services;
 public interface IApplicationService
 {
     Task<ApplicationResponse?> CreateAsync(Guid applicantId, CreateApplicationRequest request);
+    Task<CvAnalysisResponse?> AnalyseCvAsync(Guid offerId, IFormFile file, CancellationToken ct = default);
     Task<List<MyApplicationResponse>> GetMyApplicationsAsync(Guid applicantId);
     Task<bool> WithdrawAsync(Guid applicantId, Guid applicationId);
 

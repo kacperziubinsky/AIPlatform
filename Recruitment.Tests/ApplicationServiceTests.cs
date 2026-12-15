@@ -11,13 +11,14 @@ public class ApplicationServiceTests
 {
     private readonly Mock<IOfferServiceClient> _offers = new();
     private readonly Mock<IUserServiceClient> _users = new();
+    private readonly Mock<IAiServiceClient> _ai = new();
 
     private static RecruitmentDbContext CreateDb() =>
         new(new DbContextOptionsBuilder<RecruitmentDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private ApplicationService CreateService(RecruitmentDbContext db) => new(db, _offers.Object, _users.Object);
+    private ApplicationService CreateService(RecruitmentDbContext db) => new(db, _offers.Object, _users.Object, _ai.Object);
 
     private void OfferReturns(OfferDto? offer) =>
         _offers.Setup(o => o.GetOfferAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync(offer);
@@ -26,6 +27,31 @@ public class ApplicationServiceTests
         _users.Setup(u => u.GetCvAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
               .ReturnsAsync(cv);
 
+
+    [Fact]
+    public async Task AnalyseCv_OfferMissing_ReturnsNullWithoutCallingAi()
+    {
+        await using var db = CreateDb();
+        OfferReturns(null);
+
+        Assert.Null(await CreateService(db).AnalyseCvAsync(Guid.NewGuid(), TestData.CvFile()));
+        _ai.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AnalyseCv_Valid_ReturnsAnalysisAndSavesNothing()
+    {
+        await using var db = CreateDb();
+        var offer = TestData.Offer();
+        var file = TestData.CvFile();
+        var analysis = new CvAnalysisResponse(70, ["C#"], ["SQL"], ["Opisz projekty"]);
+        OfferReturns(offer);
+        _ai.Setup(a => a.AnalyseCvAsync(offer, file, It.IsAny<CancellationToken>())).ReturnsAsync(analysis);
+
+        Assert.Same(analysis, await CreateService(db).AnalyseCvAsync(offer.Id, file));
+        Assert.Empty(db.Applications);
+        Assert.Empty(db.Evaluations);
+    }
 
     [Fact]
     public async Task Create_Valid_SavesSubmittedApplication()

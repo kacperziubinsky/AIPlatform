@@ -88,6 +88,9 @@ public static class TestData
         Summary = "Pasuje."
     };
 
+    public static IFormFile CvFile() =>
+        new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "file", "cv.pdf");
+
     public static ApplicationResponse ApplicationResponse() =>
         new(Guid.NewGuid(), Guid.NewGuid(), ApplicationStatus.Submitted, DateTime.UtcNow);
 

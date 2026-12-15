@@ -137,4 +137,13 @@ public class ApplicationsController : ControllerBase
         var evaluation = await _applicationService.AddEvaluationAsync(userId.Value, id, request);
         return evaluation is null ? NotFound() : StatusCode(201, evaluation);
     }
+
+    [HttpPost("offers/{offerId:guid}/cv-analysis")]
+    [Authorize(Roles = "Applicant")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<IActionResult> AnalyseCvAsync(Guid offerId, IFormFile file, CancellationToken ct)
+    {
+        var analysis = await _applicationService.AnalyseCvAsync(offerId, file, ct);
+        return analysis is null ? NotFound() : Ok(analysis);
+    }
 }

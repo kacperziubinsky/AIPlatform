@@ -44,6 +44,14 @@ public static class LlmSchemas
         ["summary"] = new JsonObject { ["type"] = "string" }
     }));
 
+    public static LlmJsonSchema OfferAnalise { get; } = new("offer_analysis", Object(new()
+    {
+        ["score"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = 100 },
+        ["strengths"] = Array(new JsonObject { ["type"] = "string" }, maxItems: 5),
+        ["weaknesses"] = Array(new JsonObject { ["type"] = "string" }, maxItems: 5),
+        ["improvements"] = Array(new JsonObject { ["type"] = "string" }, maxItems: 5)
+    }));
+
     private static JsonObject NullableString() => new() { ["type"] = new JsonArray("string", "null") };
 
     private static JsonObject Array(JsonObject items, int? minItems = null, int? maxItems = null)
